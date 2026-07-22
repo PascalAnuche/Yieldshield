@@ -1,0 +1,275 @@
+/* Generated design tokens CSS */
+/*
+  - Color roles are intended for UI usage.
+  - Primitive palette values are available for system definitions and design tooling.
+  - Do not use primitive palette tokens directly in component styles; use color roles instead.
+*/
+
+:root {
+  /* Color primitives */
+  --color-primary-50: #FFFBEB;
+  --color-primary-100: #FEF3C7;
+  --color-primary-200: #FDE68A;
+  --color-primary-300: #FCD34D;
+  --color-primary-400: #FBBF24;
+  --color-primary-500: #F59E0B;
+  --color-primary-600: #D97706;
+  --color-primary-700: #B45309;
+  --color-primary-800: #92400E;
+  --color-primary-900: #78350F;
+  --color-primary-950: #1C1410;
+  --color-secondary-50: #FFF7ED;
+  --color-secondary-100: #FFEDD5;
+  --color-secondary-200: #FED7AA;
+  --color-secondary-300: #FDBA74;
+  --color-secondary-400: #FB923C;
+  --color-secondary-500: #F97316;
+  --color-secondary-600: #EA580C;
+  --color-secondary-700: #C2410C;
+  --color-secondary-800: #9A3412;
+  --color-secondary-900: #7C2D12;
+  --color-success-50: #F7FEE7;
+  --color-success-100: #ECFCCB;
+  --color-success-200: #D9F99D;
+  --color-success-300: #BEF264;
+  --color-success-400: #A3E635;
+  --color-success-500: #84CC16;
+  --color-success-600: #65A30D;
+  --color-success-700: #4D7C0F;
+  --color-success-800: #3F6212;
+  --color-success-900: #365314;
+  --color-error-50: #FFF1F2;
+  --color-error-100: #FFE4E6;
+  --color-error-200: #FECDD3;
+  --color-error-300: #FDA4AF;
+  --color-error-400: #FB7185;
+  --color-error-500: #F43F5E;
+  --color-error-600: #E11D48;
+  --color-error-700: #BE123C;
+  --color-error-800: #9F1239;
+  --color-error-900: #881337;
+  --color-warning-50: #FFFBEB;
+  --color-warning-100: #FEF3C7;
+  --color-warning-200: #FDE68A;
+  --color-warning-300: #FCD34D;
+  --color-warning-400: #FBBF24;
+  --color-warning-500: #F59E0B;
+  --color-warning-600: #D97706;
+  --color-warning-700: #B45309;
+  --color-warning-800: #92400E;
+  --color-warning-900: #78350F;
+  --color-info-50: #EFF6FF;
+  --color-info-100: #DBEAFE;
+  --color-info-200: #BFDBFE;
+  --color-info-300: #93C5FD;
+  --color-info-400: #60A5FA;
+  --color-info-500: #3B82F6;
+  --color-info-600: #2563EB;
+  --color-info-700: #1D4ED8;
+  --color-info-800: #1E40AF;
+  --color-info-900: #1E3A8A;
+  --color-grey-0: #FFFFFF;
+  --color-grey-50: #FAFAF9;
+  --color-grey-100: #F5F5F4;
+  --color-grey-200: #E7E5E4;
+  --color-grey-300: #D6D3D1;
+  --color-grey-400: #A8A29E;
+  --color-grey-500: #78716C;
+  --color-grey-600: #57534E;
+  --color-grey-700: #44403C;
+  --color-grey-800: #292524;
+  --color-grey-900: #1C1917;
+
+  /* Color roles (UI should use these roles only) */
+  --color-surface-background-app: #FFFBEB;
+  --color-background-app: var(--color-surface-background-app);
+  --color-surface-background-card: #FFFFFF;
+  --color-background-card: var(--color-surface-background-card);
+  --color-surface-background-subtle: #FEF3C7;
+  --color-background-subtle: var(--color-surface-background-subtle);
+  --color-surface-background-overlay: rgba(28,20,16,0.48);
+  --color-background-overlay: var(--color-surface-background-overlay);
+  --color-surface-border-default: #E7E5E4;
+  --color-border-default: var(--color-surface-border-default);
+  --color-surface-border-strong: #D6D3D1;
+  --color-border-strong: var(--color-surface-border-strong);
+  --color-surface-border-brand: #D97706;
+  --color-border-brand: var(--color-surface-border-brand);
+
+  /* Typography font families */
+  --font-family-display: "DM Serif Display", Georgia, serif;
+  --font-family-display-fallback: Georgia, serif;
+  --font-family-body: Inter, system-ui, sans-serif;
+  --font-family-body-fallback: system-ui, sans-serif;
+
+  /* Typography scale */
+  --font-display-2xl-family: var(--font-family-display);
+  --font-display-2xl-size: 4rem;
+  --font-display-2xl-size-px: 64px;
+  --font-display-2xl-line-height: 1.05;
+  --font-display-2xl-letter-spacing: -0.04em;
+  --font-display-2xl-weight: 400;
+
+  --font-display-xl-family: var(--font-family-display);
+  --font-display-xl-size: 3.5rem;
+  --font-display-xl-size-px: 56px;
+  --font-display-xl-line-height: 1.07;
+  --font-display-xl-letter-spacing: -0.04em;
+  --font-display-xl-weight: 400;
+
+  --font-display-lg-family: var(--font-family-display);
+  --font-display-lg-size: 3rem;
+  --font-display-lg-size-px: 48px;
+  --font-display-lg-line-height: 1.08;
+  --font-display-lg-letter-spacing: -0.03em;
+  --font-display-lg-weight: 400;
+
+  --font-h1-family: var(--font-family-display);
+  --font-h1-size: 2.5rem;
+  --font-h1-size-px: 40px;
+  --font-h1-line-height: 1.1;
+  --font-h1-letter-spacing: -0.03em;
+  --font-h1-weight: 400;
+
+  --font-h2-family: var(--font-family-display);
+  --font-h2-size: 2rem;
+  --font-h2-size-px: 32px;
+  --font-h2-line-height: 1.15;
+  --font-h2-letter-spacing: -0.03em;
+  --font-h2-weight: 400;
+
+  --font-h3-family: var(--font-family-display);
+  --font-h3-size: 1.5rem;
+  --font-h3-size-px: 24px;
+  --font-h3-line-height: 1.2;
+  --font-h3-letter-spacing: -0.025em;
+  --font-h3-weight: 400;
+
+  --font-h4-family: var(--font-family-body);
+  --font-h4-size: 1.25rem;
+  --font-h4-size-px: 20px;
+  --font-h4-line-height: 1.25;
+  --font-h4-letter-spacing: -0.02em;
+  --font-h4-weight: 600;
+
+  --font-h5-family: var(--font-family-body);
+  --font-h5-size: 1.125rem;
+  --font-h5-size-px: 18px;
+  --font-h5-line-height: 1.3;
+  --font-h5-letter-spacing: -0.02em;
+  --font-h5-weight: 600;
+
+  --font-h6-family: var(--font-family-body);
+  --font-h6-size: 1rem;
+  --font-h6-size-px: 16px;
+  --font-h6-line-height: 1.35;
+  --font-h6-letter-spacing: -0.015em;
+  --font-h6-weight: 600;
+
+  --font-title-lg-family: var(--font-family-body);
+  --font-title-lg-size: 1.125rem;
+  --font-title-lg-size-px: 18px;
+  --font-title-lg-line-height: 1.3;
+  --font-title-lg-letter-spacing: -0.02em;
+  --font-title-lg-weight: 700;
+
+  --font-title-md-family: var(--font-family-body);
+  --font-title-md-size: 1rem;
+  --font-title-md-size-px: 16px;
+  --font-title-md-line-height: 1.35;
+  --font-title-md-letter-spacing: -0.015em;
+  --font-title-md-weight: 600;
+
+  --font-title-sm-family: var(--font-family-body);
+  --font-title-sm-size: 0.875rem;
+  --font-title-sm-size-px: 14px;
+  --font-title-sm-line-height: 1.35;
+  --font-title-sm-letter-spacing: -0.01em;
+  --font-title-sm-weight: 600;
+
+  --font-body-lg-family: var(--font-family-body);
+  --font-body-lg-size: 1rem;
+  --font-body-lg-size-px: 16px;
+  --font-body-lg-line-height: 1.5;
+  --font-body-lg-letter-spacing: -0.01em;
+  --font-body-lg-weight: 400;
+
+  --font-body-md-family: var(--font-family-body);
+  --font-body-md-size: 0.875rem;
+  --font-body-md-size-px: 14px;
+  --font-body-md-line-height: 1.5;
+  --font-body-md-letter-spacing: -0.01em;
+  --font-body-md-weight: 400;
+
+  --font-body-sm-family: var(--font-family-body);
+  --font-body-sm-size: 0.75rem;
+  --font-body-sm-size-px: 12px;
+  --font-body-sm-line-height: 1.5;
+  --font-body-sm-letter-spacing: -0.005em;
+  --font-body-sm-weight: 400;
+
+  --font-button-lg-family: var(--font-family-body);
+  --font-button-lg-size: 1rem;
+  --font-button-lg-size-px: 16px;
+  --font-button-lg-line-height: 1.2;
+  --font-button-lg-letter-spacing: -0.01em;
+  --font-button-lg-weight: 600;
+
+  --font-button-md-family: var(--font-family-body);
+  --font-button-md-size: 0.875rem;
+  --font-button-md-size-px: 14px;
+  --font-button-md-line-height: 1.2;
+  --font-button-md-letter-spacing: -0.01em;
+  --font-button-md-weight: 600;
+
+  --font-button-sm-family: var(--font-family-body);
+  --font-button-sm-size: 0.75rem;
+  --font-button-sm-size-px: 12px;
+  --font-button-sm-line-height: 1.2;
+  --font-button-sm-letter-spacing: -0.005em;
+  --font-button-sm-weight: 600;
+
+  --font-tag-md-family: var(--font-family-body);
+  --font-tag-md-size: 0.75rem;
+  --font-tag-md-size-px: 12px;
+  --font-tag-md-line-height: 1.2;
+  --font-tag-md-letter-spacing: 0.02em;
+  --font-tag-md-weight: 500;
+  --font-tag-md-text-transform: uppercase;
+
+  --font-tag-sm-family: var(--font-family-body);
+  --font-tag-sm-size: 0.625rem;
+  --font-tag-sm-size-px: 10px;
+  --font-tag-sm-line-height: 1.2;
+  --font-tag-sm-letter-spacing: 0.03em;
+  --font-tag-sm-weight: 600;
+  --font-tag-sm-text-transform: uppercase;
+
+  --font-label-family: var(--font-family-body);
+  --font-label-size: 0.8125rem;
+  --font-label-size-px: 13px;
+  --font-label-line-height: 1.35;
+  --font-label-letter-spacing: -0.01em;
+  --font-label-weight: 500;
+
+  --font-caption-family: var(--font-family-body);
+  --font-caption-size: 0.6875rem;
+  --font-caption-size-px: 11px;
+  --font-caption-line-height: 1.45;
+  --font-caption-letter-spacing: -0.005em;
+  --font-caption-weight: 400;
+
+  /* Shadow tokens */
+  --shadow-xs: 0px 1px 2px rgba(146, 64, 14, 0.06);
+  --shadow-sm: 0px 1px 3px rgba(146, 64, 14, 0.08), 0px 1px 2px rgba(146, 64, 14, 0.06);
+  --shadow-md: 0px 4px 6px rgba(146, 64, 14, 0.07), 0px 2px 4px rgba(146, 64, 14, 0.06);
+  --shadow-lg: 0px 10px 15px rgba(146, 64, 14, 0.08), 0px 4px 6px rgba(146, 64, 14, 0.05);
+  --shadow-xl: 0px 20px 25px rgba(146, 64, 14, 0.09), 0px 8px 10px rgba(146, 64, 14, 0.05);
+  --shadow-2xl: 0px 25px 50px rgba(146, 64, 14, 0.12);
+  --shadow-inner: inset 0px 2px 4px rgba(146, 64, 14, 0.08);
+  --shadow-brand-glow: 0px 0px 0px 3px rgba(217, 119, 6, 0.20), 0px 1px 3px rgba(146, 64, 14, 0.10);
+  --shadow-amber-card: 0px 4px 12px rgba(217, 119, 6, 0.14), 0px 1px 4px rgba(217, 119, 6, 0.08);
+  --shadow-success-glow: 0px 0px 0px 3px rgba(101, 163, 13, 0.18), 0px 2px 6px rgba(77, 124, 15, 0.10);
+  --shadow-error-glow: 0px 0px 0px 3px rgba(225, 29, 72, 0.16), 0px 2px 6px rgba(190, 18, 60, 0.10);
+  --shadow-none: none;
+}

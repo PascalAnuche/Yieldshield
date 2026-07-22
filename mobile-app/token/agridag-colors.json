@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "product": "AgriDiag",
+    "file": "Colors",
+    "version": "1.0",
+    "theme": "Harvest",
+    "palette": "Amber, Soil Brown & Warm Cream",
+    "base_font_size": "16px"
+  },
+
+  "colors": {
+    "primary": {
+      "description": "Amber — main brand color, CTAs, active states",
+      "50":  { "hex": "#FFFBEB", "use": "Tinted backgrounds, highlighted sections" },
+      "100": { "hex": "#FEF3C7", "use": "Warm cream backgrounds, cards, chips" },
+      "200": { "hex": "#FDE68A", "use": "Hover states on light surfaces" },
+      "300": { "hex": "#FCD34D", "use": "Subtle accent fills" },
+      "400": { "hex": "#FBBF24", "use": "Icon fills, secondary highlights" },
+      "500": { "hex": "#F59E0B", "use": "Primary brand mid-tone" },
+      "600": { "hex": "#D97706", "use": "Primary buttons, active links, main CTA" },
+      "700": { "hex": "#B45309", "use": "Button hover, pressed states" },
+      "800": { "hex": "#92400E", "use": "Soil Brown — headers, nav bar, emphasis text" },
+      "900": { "hex": "#78350F", "use": "Deep hover on dark surfaces" },
+      "950": { "hex": "#1C1410", "use": "Deep Earth — darkest text on light backgrounds" }
+    },
+
+    "secondary": {
+      "description": "Harvest Orange — supporting accent, secondary actions",
+      "50":  { "hex": "#FFF7ED", "use": "Light secondary backgrounds" },
+      "100": { "hex": "#FFEDD5", "use": "Tag backgrounds, secondary chips" },
+      "200": { "hex": "#FED7AA", "use": "Subtle fills" },
+      "300": { "hex": "#FDBA74", "use": "Decorative accents" },
+      "400": { "hex": "#FB923C", "use": "Secondary icon fills" },
+      "500": { "hex": "#F97316", "use": "Secondary buttons, badges, highlight chips" },
+      "600": { "hex": "#EA580C", "use": "Secondary button hover" },
+      "700": { "hex": "#C2410C", "use": "Pressed secondary states" },
+      "800": { "hex": "#9A3412", "use": "Dark secondary text on light fills" },
+      "900": { "hex": "#7C2D12", "use": "Deepest secondary tone" }
+    },
+
+    "success": {
+      "description": "Earthy Olive Green — diagnosis clear, treatment successful, positive outcomes",
+      "50":  { "hex": "#F7FEE7", "use": "Success background tint" },
+      "100": { "hex": "#ECFCCB", "use": "Success card background" },
+      "200": { "hex": "#D9F99D", "use": "Success chip fill" },
+      "300": { "hex": "#BEF264", "use": "Success icon backgrounds" },
+      "400": { "hex": "#A3E635", "use": "Success mid" },
+      "500": { "hex": "#84CC16", "use": "Success indicators, progress bars" },
+      "600": { "hex": "#65A30D", "use": "Success text on light backgrounds, status labels" },
+      "700": { "hex": "#4D7C0F", "use": "Success pressed state" },
+      "800": { "hex": "#3F6212", "use": "Success dark text" },
+      "900": { "hex": "#365314", "use": "Deep success tone" }
+    },
+
+    "error": {
+      "description": "Warm Red — disease alerts, critical errors, failed uploads, urgent warnings",
+      "50":  { "hex": "#FFF1F2", "use": "Error background tint" },
+      "100": { "hex": "#FFE4E6", "use": "Error card background" },
+      "200": { "hex": "#FECDD3", "use": "Error chip fill" },
+      "300": { "hex": "#FDA4AF", "use": "Error icon backgrounds" },
+      "400": { "hex": "#FB7185", "use": "Error mid-tone" },
+      "500": { "hex": "#F43F5E", "use": "Error indicators, destructive actions" },
+      "600": { "hex": "#E11D48", "use": "Error text on light backgrounds, alert labels" },
+      "700": { "hex": "#BE123C", "use": "Error pressed state" },
+      "800": { "hex": "#9F1239", "use": "Error dark text" },
+      "900": { "hex": "#881337", "use": "Deep error tone" }
+    },
+
+    "warning": {
+      "description": "Deep Amber — low confidence scores, retake image prompts, caution states",
+      "50":  { "hex": "#FFFBEB", "use": "Warning background tint" },
+      "100": { "hex": "#FEF3C7", "use": "Warning card background" },
+      "200": { "hex": "#FDE68A", "use": "Warning chip fill" },
+      "300": { "hex": "#FCD34D", "use": "Warning icon backgrounds" },
+      "400": { "hex": "#FBBF24", "use": "Warning indicators" },
+      "500": { "hex": "#F59E0B", "use": "Warning banners, caution labels" },
+      "600": { "hex": "#D97706", "use": "Warning text on light backgrounds" },
+      "700": { "hex": "#B45309", "use": "Warning pressed" },
+      "800": { "hex": "#92400E", "use": "Warning dark text" },
+      "900": { "hex": "#78350F", "use": "Deep warning tone" }
+    },
+
+    "info": {
+      "description": "Warm Blue — informational states, AI chat bubbles, tip banners",
+      "50":  { "hex": "#EFF6FF", "use": "Info background tint" },
+      "100": { "hex": "#DBEAFE", "use": "Info card background, AI chat bubble" },
+      "200": { "hex": "#BFDBFE", "use": "Info chip fill" },
+      "300": { "hex": "#93C5FD", "use": "Info icon backgrounds" },
+      "400": { "hex": "#60A5FA", "use": "Info mid-tone" },
+      "500": { "hex": "#3B82F6", "use": "Info indicators, help text highlights" },
+      "600": { "hex": "#2563EB", "use": "Info text on light backgrounds" },
+      "700": { "hex": "#1D4ED8", "use": "Info pressed state" },
+      "800": { "hex": "#1E40AF", "use": "Info dark text" },
+      "900": { "hex": "#1E3A8A", "use": "Deep info tone" }
+    },
+
+    "grey": {
+      "description": "Warm Grey — backgrounds, borders, disabled states, body text",
+      "0":   { "hex": "#FFFFFF", "use": "Pure white — card surfaces, input backgrounds" },
+      "50":  { "hex": "#FAFAF9", "use": "App background (off-white, not pure white)" },
+      "100": { "hex": "#F5F5F4", "use": "Secondary background, section dividers" },
+      "200": { "hex": "#E7E5E4", "use": "Input borders, dividers" },
+      "300": { "hex": "#D6D3D1", "use": "Disabled borders, skeleton loaders" },
+      "400": { "hex": "#A8A29E", "use": "Placeholder text, inactive icons" },
+      "500": { "hex": "#78716C", "use": "Secondary body text, metadata" },
+      "600": { "hex": "#57534E", "use": "Body text, supporting copy" },
+      "700": { "hex": "#44403C", "use": "Primary body text on light backgrounds" },
+      "800": { "hex": "#292524", "use": "Heading text on light surfaces" },
+      "900": { "hex": "#1C1917", "use": "Darkest text — high contrast headings" }
+    },
+
+    "surface": {
+      "description": "UI surface tokens derived from the palette",
+      "background_app":     { "hex": "#FFFBEB", "use": "Overall app background — warm off-white" },
+      "background_card":    { "hex": "#FFFFFF", "use": "Card and modal surfaces" },
+      "background_subtle":  { "hex": "#FEF3C7", "use": "Highlighted sections, nav sidebar" },
+      "background_overlay": { "hex": "rgba(28,20,16,0.48)", "use": "Modal overlay, bottom sheet backdrop" },
+      "border_default":     { "hex": "#E7E5E4", "use": "Default input and card borders" },
+      "border_strong":      { "hex": "#D6D3D1", "use": "Dividers, table rows" },
+      "border_brand":       { "hex": "#D97706", "use": "Focused inputs, selected cards" }
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "product": "AgriDiag",
+    "file": "Typography",
+    "version": "1.0",
+    "theme": "Harvest",
+    "base_font_size": "16px",
+    "spacing_note": "Tight letter spacing applied globally. Display sizes use -0.03em to -0.04em. Body sizes use -0.01em to -0.02em. Nothing looser than 0em except all-caps tags."
+  },
+
+  "fonts": {
+    "display": {
+      "family": "DM Serif Display",
+      "fallback": "Georgia, serif",
+      "use": "H1, H2, H3, display sizes, hero headlines, section titles",
+      "import": "https://fonts.google.com/specimen/DM+Serif+Display"
+    },
+    "body": {
+      "family": "Inter",
+      "fallback": "system-ui, sans-serif",
+      "use": "H4, H5, H6, title, body, label, button, tag, caption — all UI copy",
+      "import": "https://fonts.google.com/specimen/Inter"
+    }
+  },
+
+  "scale": {
+    "display_2xl": {
+      "token": "display-2xl",
+      "use": "Landing page hero — website only",
+      "font_family": "DM Serif Display",
+      "font_size_px": 64,
+      "font_size_rem": "4rem",
+      "line_height": 1.05,
+      "letter_spacing": "-0.04em",
+      "font_weight": 400
+    },
+    "display_xl": {
+      "token": "display-xl",
+      "use": "Landing page sub-hero, large feature sections",
+      "font_family": "DM Serif Display",
+      "font_size_px": 56,
+      "font_size_rem": "3.5rem",
+      "line_height": 1.07,
+      "letter_spacing": "-0.04em",
+      "font_weight": 400
+    },
+    "display_lg": {
+      "token": "display-lg",
+      "use": "Section headers on website, feature callouts",
+      "font_family": "DM Serif Display",
+      "font_size_px": 48,
+      "font_size_rem": "3rem",
+      "line_height": 1.08,
+      "letter_spacing": "-0.03em",
+      "font_weight": 400
+    },
+    "h1": {
+      "token": "h1",
+      "use": "Page titles on mobile app, primary screen headers",
+      "font_family": "DM Serif Display",
+      "font_size_px": 40,
+      "font_size_rem": "2.5rem",
+      "line_height": 1.1,
+      "letter_spacing": "-0.03em",
+      "font_weight": 400
+    },
+    "h2": {
+      "token": "h2",
+      "use": "Section headings, diagnosis result title",
+      "font_family": "DM Serif Display",
+      "font_size_px": 32,
+      "font_size_rem": "2rem",
+      "line_height": 1.15,
+      "letter_spacing": "-0.03em",
+      "font_weight": 400
+    },
+    "h3": {
+      "token": "h3",
+      "use": "Card headings, modal titles, sub-section labels",
+      "font_family": "DM Serif Display",
+      "font_size_px": 24,
+      "font_size_rem": "1.5rem",
+      "line_height": 1.2,
+      "letter_spacing": "-0.025em",
+      "font_weight": 400
+    },
+    "h4": {
+      "token": "h4",
+      "use": "Feature labels, list section headers, dashboard widget titles",
+      "font_family": "Inter",
+      "font_size_px": 20,
+      "font_size_rem": "1.25rem",
+      "line_height": 1.25,
+      "letter_spacing": "-0.02em",
+      "font_weight": 600
+    },
+    "h5": {
+      "token": "h5",
+      "use": "Form section labels, settings group headers, result sub-headings",
+      "font_family": "Inter",
+      "font_size_px": 18,
+      "font_size_rem": "1.125rem",
+      "line_height": 1.3,
+      "letter_spacing": "-0.02em",
+      "font_weight": 600
+    },
+    "h6": {
+      "token": "h6",
+      "use": "Micro-headings, drawer section labels, compact card headers",
+      "font_family": "Inter",
+      "font_size_px": 16,
+      "font_size_rem": "1rem",
+      "line_height": 1.35,
+      "letter_spacing": "-0.015em",
+      "font_weight": 600
+    },
+    "title_lg": {
+      "token": "title-lg",
+      "use": "Navigation bar title, screen name in top bar",
+      "font_family": "Inter",
+      "font_size_px": 18,
+      "font_size_rem": "1.125rem",
+      "line_height": 1.3,
+      "letter_spacing": "-0.02em",
+      "font_weight": 700
+    },
+    "title_md": {
+      "token": "title-md",
+      "use": "Tab labels (active), prominent list item titles",
+      "font_family": "Inter",
+      "font_size_px": 16,
+      "font_size_rem": "1rem",
+      "line_height": 1.35,
+      "letter_spacing": "-0.015em",
+      "font_weight": 600
+    },
+    "title_sm": {
+      "token": "title-sm",
+      "use": "Bottom nav labels, chip labels, compact list titles",
+      "font_family": "Inter",
+      "font_size_px": 14,
+      "font_size_rem": "0.875rem",
+      "line_height": 1.35,
+      "letter_spacing": "-0.01em",
+      "font_weight": 600
+    },
+    "body_lg": {
+      "token": "body-lg",
+      "use": "Primary reading text — diagnosis descriptions, recommendation paragraphs",
+      "font_family": "Inter",
+      "font_size_px": 16,
+      "font_size_rem": "1rem",
+      "line_height": 1.5,
+      "letter_spacing": "-0.01em",
+      "font_weight": 400
+    },
+    "body_md": {
+      "token": "body-md",
+      "use": "Standard UI body text — form labels, list descriptions, settings copy",
+      "font_family": "Inter",
+      "font_size_px": 14,
+      "font_size_rem": "0.875rem",
+      "line_height": 1.5,
+      "letter_spacing": "-0.01em",
+      "font_weight": 400
+    },
+    "body_sm": {
+      "token": "body-sm",
+      "use": "Supporting text, metadata, timestamps, helper messages",
+      "font_family": "Inter",
+      "font_size_px": 12,
+      "font_size_rem": "0.75rem",
+      "line_height": 1.5,
+      "letter_spacing": "-0.005em",
+      "font_weight": 400
+    },
+    "button_lg": {
+      "token": "button-lg",
+      "use": "Primary CTA buttons — Diagnose Now, Submit, Start Analysis",
+      "font_family": "Inter",
+      "font_size_px": 16,
+      "font_size_rem": "1rem",
+      "line_height": 1.2,
+      "letter_spacing": "-0.01em",
+      "font_weight": 600
+    },
+    "button_md": {
+      "token": "button-md",
+      "use": "Standard buttons — secondary actions, form submits",
+      "font_family": "Inter",
+      "font_size_px": 14,
+      "font_size_rem": "0.875rem",
+      "line_height": 1.2,
+      "letter_spacing": "-0.01em",
+      "font_weight": 600
+    },
+    "button_sm": {
+      "token": "button-sm",
+      "use": "Compact buttons, icon-label combos, inline actions",
+      "font_family": "Inter",
+      "font_size_px": 12,
+      "font_size_rem": "0.75rem",
+      "line_height": 1.2,
+      "letter_spacing": "-0.005em",
+      "font_weight": 600
+    },
+    "tag_md": {
+      "token": "tag-md",
+      "use": "Category tags, diagnosis type chips, status badges",
+      "font_family": "Inter",
+      "font_size_px": 12,
+      "font_size_rem": "0.75rem",
+      "line_height": 1.2,
+      "letter_spacing": "0.02em",
+      "font_weight": 500,
+      "text_transform": "uppercase",
+      "note": "Only element using expanded tracking — all-caps tags need wider spacing for legibility"
+    },
+    "tag_sm": {
+      "token": "tag-sm",
+      "use": "Micro-labels, confidence score badges, compact status pills",
+      "font_family": "Inter",
+      "font_size_px": 10,
+      "font_size_rem": "0.625rem",
+      "line_height": 1.2,
+      "letter_spacing": "0.03em",
+      "font_weight": 600,
+      "text_transform": "uppercase"
+    },
+    "label": {
+      "token": "label",
+      "use": "Form field labels, input annotations",
+      "font_family": "Inter",
+      "font_size_px": 13,
+      "font_size_rem": "0.8125rem",
+      "line_height": 1.35,
+      "letter_spacing": "-0.01em",
+      "font_weight": 500
+    },
+    "caption": {
+      "token": "caption",
+      "use": "Image captions, footnotes, fine print, disclaimer text",
+      "font_family": "Inter",
+      "font_size_px": 11,
+      "font_size_rem": "0.6875rem",
+      "line_height": 1.45,
+      "letter_spacing": "-0.005em",
+      "font_weight": 400
+    }
+  }
+}

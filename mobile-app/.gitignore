@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets (never commit — see rules/security.md)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Native / mobile
+app/ios/Pods/
+app/android/.gradle/
+app/android/app/build/
+*.keystore
+!debug.keystore
+
+# Local tooling state
+.expo/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# embedded dev database
+.pgdata/
+
+# local dev file storage (storage.provider local driver)
+.storage/

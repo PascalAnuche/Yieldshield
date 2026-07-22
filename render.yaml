@@ -1,0 +1,61 @@
+# Render blueprint — deploys the YieldShield API as a web service (free plan).
+# Dashboard: New + -> Blueprint -> connect this repo. One value must be pasted by hand:
+# DATABASE_URL (the Neon Postgres connection string) — Render prompts for it on first deploy.
+#
+# NODE_ENV is `staging`: the built-in dev AI analyzer and local-disk image storage stay active
+# until a real AI provider (YS-121) and object storage (YS-110) are wired. Note the free plan's
+# disk is ephemeral — uploaded images reset on each deploy/restart until YS-110 lands.
+
+services:
+  - type: web
+    name: yieldshield-api
+    runtime: node
+    plan: free
+    rootDir: mobile-app
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run start --workspace=@yieldshield/api
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: staging
+      # Public base URL — signed image links are minted from this. If Render assigns a different
+      # subdomain (name already taken), update this to match and redeploy.
+      - key: API_BASE_URL
+        value: https://yieldshield-api.onrender.com/api/v1
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:8081
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string (postgres://...sslmode=require)
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL_SECONDS
+        value: "900"
+      - key: REFRESH_TOKEN_TTL_SECONDS
+        value: "604800"
+      - key: STORAGE_BUCKET
+        value: dev-bucket
+      - key: STORAGE_REGION
+        value: local # local-disk driver; swap for real object storage with YS-110
+      - key: STORAGE_ACCESS_KEY
+        value: dev-access-key
+      - key: STORAGE_SECRET_KEY
+        generateValue: true
+      - key: SIGNED_URL_TTL_SECONDS
+        value: "3600"
+      - key: AI_SERVICE_URL
+        value: http://localhost:9999 # placeholder; dev- key below routes to the built-in analyzer
+      - key: AI_SERVICE_API_KEY
+        value: dev-ai-key
+      - key: PAYSTACK_SECRET_KEY
+        value: dev-paystack-secret
+      - key: PAYSTACK_WEBHOOK_SECRET
+        value: dev-paystack-webhook
+      - key: STRIPE_SECRET_KEY
+        value: dev-stripe-secret
+      - key: STRIPE_WEBHOOK_SECRET
+        value: dev-stripe-webhook

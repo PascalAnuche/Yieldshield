@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "YieldShield",
+    "slug": "yieldshield",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "yieldshield",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFBEB",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "splash": {
+      "backgroundColor": "#FFFBEB"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "usesAppleSignIn": true,
+      "bundleIdentifier": "com.yieldshield.app"
+    },
+    "android": {
+      "package": "com.yieldshield.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFBEB"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-apple-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow YieldShield to use the camera to photograph crops and animals for diagnosis."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow YieldShield to access your photos so you can upload pictures for diagnosis."
+        }
+      ],
+      "expo-web-browser"
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Send } from 'lucide-react-native';
+
+import { colors, radius, spacing, typography } from '@shared/tokens';
+
+import { ChatBubble } from '../../components/features/ChatBubble/ChatBubble';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { Screen } from '../../components/ui/Screen/Screen';
+import { Spinner } from '../../components/ui/Spinner/Spinner';
+import { useChat } from '../../hooks/useChat';
+import { useAppContext } from '../../store/AppContext';
+import { ERROR_MESSAGES } from '../../constants/MESSAGES';
+import { translate } from '../../utils/i18n';
+
+interface ChatScreenProps {
+  readonly diagnosisId?: string;
+}
+
+export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
+  const { language } = useAppContext();
+  const { turns, isSending, error, send } = useChat();
+  const [draft, setDraft] = useState('');
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const message = text.trim();
+      if (!message || isSending) return;
+      setDraft('');
+      await send(message, diagnosisId);
+    },
+    [send, diagnosisId, isSending]
+  );
+
+  const quickKeys = ['chat.q1', 'chat.q2'];
+
+  return (
+    <Screen scroll={false} contentStyle={styles.content}>
+      <View style={styles.heading}>
+        <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
+        <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
+      </View>
+
+      <ScrollView style={styles.threadScroll} contentContainerStyle={styles.thread} showsVerticalScrollIndicator={false}>
+        <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
+        {turns.map((turn) => (
+          <ChatBubble key={turn.id} role={turn.role} message={turn.message} />
+        ))}
+        {isSending ? (
+          <View style={styles.typing}>
+            <Spinner accessibilityLabel="Assistant is typing" />
+          </View>
+        ) : null}
+        {error ? <Text style={styles.error}>{ERROR_MESSAGES[error.code]}</Text> : null}
+      </ScrollView>
+
+      <View style={styles.composerWrap}>
+        {turns.length === 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickRow}
+          >
+            {quickKeys.map((key) => {
+              const label = translate(language, key);
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => sendMessage(label)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  style={styles.quickChip}
+                >
+                  <Text style={styles.quickText}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
+        <View style={styles.composer}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={() => sendMessage(draft)}
+            placeholder={translate(language, 'chat.placeholder')}
+            placeholderTextColor={colors.grey[400]}
+            accessibilityLabel={translate(language, 'chat.placeholder')}
+            style={styles.input}
+            returnKeyType="send"
+          />
+          <Pressable
+            onPress={() => sendMessage(draft)}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            disabled={isSending}
+            style={styles.sendButton}
+          >
+            <Icon icon={Send} size="sm" color={colors.grey[0]} />
+          </Pressable>
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flex: 1, gap: spacing[3], paddingBottom: spacing[3] },
+  heading: { gap: spacing[1] },
+  title: { ...typography.scale.h2, color: colors.grey[900] },
+  subtitle: { ...typography.scale.bodySm, color: colors.grey[500] },
+
+  threadScroll: { flex: 1 },
+  thread: { gap: spacing[3], paddingVertical: spacing[2] },
+  typing: { alignSelf: 'flex-start', paddingLeft: spacing[2] },
+  error: { ...typography.scale.bodyMd, color: colors.error[600] },
+
+  composerWrap: { gap: spacing[2] },
+  quickRow: { gap: spacing[2] },
+  quickChip: {
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.full,
+    backgroundColor: colors.surface.backgroundCard,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+  },
+  quickText: { ...typography.scale.buttonSm, color: colors.grey[500] },
+
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingVertical: spacing[1],
+    paddingLeft: spacing[4],
+    paddingRight: spacing[1],
+    backgroundColor: colors.surface.backgroundCard,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    borderRadius: radius.full,
+  },
+  input: { flex: 1, ...typography.scale.bodyMd, color: colors.grey[900], paddingVertical: spacing[2] },
+  sendButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary[600],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

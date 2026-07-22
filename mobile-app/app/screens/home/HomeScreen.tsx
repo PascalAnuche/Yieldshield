@@ -1,0 +1,384 @@
+import { useEffect } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Bell, ChevronRight, Mic, ScanLine, Search, TriangleAlert } from 'lucide-react-native';
+
+import { DiagnosisCategory } from '@shared/constants/ENUMS';
+import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
+
+import { Icon } from '../../components/ui/Icon/Icon';
+import { Screen } from '../../components/ui/Screen/Screen';
+import { DiagnosisRow } from '../../components/features/DiagnosisRow/DiagnosisRow';
+import { TYPE_ICON } from '../../components/features/NotificationItem/NotificationItem';
+import { useDiagnoses } from '../../hooks/useDiagnoses';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useAppContext } from '../../store/AppContext';
+import { CATEGORIES, CATEGORY_META } from '../../utils/categoryMeta';
+import { translate } from '../../utils/i18n';
+
+interface HomeScreenProps {
+  readonly onStartDiagnosis: (category?: DiagnosisCategory) => void;
+  readonly onOpenProfile: () => void;
+  readonly onOpenAlerts: () => void;
+  readonly onOpenChat: () => void;
+  readonly onSeeAllHistory: () => void;
+  readonly onOpenRecent: (diagnosisId: string) => void;
+}
+
+export default function HomeScreen({
+  onStartDiagnosis,
+  onOpenProfile,
+  onOpenAlerts,
+  onOpenChat,
+  onSeeAllHistory,
+  onOpenRecent,
+}: HomeScreenProps) {
+  const { user, language, notificationCount } = useAppContext();
+  const { items, refresh } = useDiagnoses();
+  const { items: alerts, refresh: refreshAlerts } = useNotifications();
+
+  useEffect(() => {
+    void refresh();
+    void refreshAlerts();
+  }, [refresh, refreshAlerts]);
+
+  const name = user?.name ?? 'there';
+  const firstName = name.split(' ')[0];
+  const initial = name.charAt(0).toUpperCase();
+  const recent = items.slice(0, 3);
+  const reminders = alerts.slice(0, 4);
+
+  return (
+    <Screen contentStyle={styles.content}>
+      {/* Header: avatar beside the name on the left, alerts bell on the right */}
+      <View style={styles.header}>
+        <Pressable
+          onPress={onOpenProfile}
+          accessibilityRole="button"
+          accessibilityLabel={translate(language, 'profile.title')}
+          style={styles.identity}
+        >
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <View style={styles.identityText}>
+            <Text style={styles.greeting}>{translate(language, 'home.greet')},</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {firstName}
+            </Text>
+          </View>
+        </Pressable>
+
+        <Pressable
+          onPress={onOpenAlerts}
+          accessibilityRole="button"
+          accessibilityLabel={`${translate(language, 'alerts.title')}${notificationCount > 0 ? `, ${notificationCount} unread` : ''}`}
+          style={styles.bell}
+        >
+          <Icon icon={Bell} size="md" color={colors.grey[700]} />
+          {notificationCount > 0 ? <View style={styles.bellDot} /> : null}
+        </Pressable>
+      </View>
+
+      {/* Search — hands off to the AI assistant */}
+      <Pressable
+        onPress={onOpenChat}
+        accessibilityRole="button"
+        accessibilityLabel={translate(language, 'chat.placeholder')}
+        style={styles.search}
+      >
+        <Icon icon={Search} size="sm" color={colors.grey[500]} />
+        <Text style={styles.searchPlaceholder} numberOfLines={1}>
+          {translate(language, 'chat.placeholder')}
+        </Text>
+        <Icon icon={Mic} size="sm" color={colors.grey[400]} />
+      </Pressable>
+
+      {/* Primary action — the one loud brand moment on the page */}
+      <Pressable
+        onPress={() => onStartDiagnosis()}
+        accessibilityRole="button"
+        accessibilityLabel={translate(language, 'diagnose.cta')}
+        style={styles.cta}
+      >
+        <View style={styles.ctaGlow} />
+        <View style={styles.ctaIcon}>
+          <Icon icon={ScanLine} size="lg" color={colors.grey[0]} />
+        </View>
+        <View style={styles.ctaText}>
+          <Text style={styles.ctaTitle}>{translate(language, 'diagnose.cta')}</Text>
+          <Text style={styles.ctaSub}>{translate(language, 'home.diagSub')}</Text>
+        </View>
+        <Icon icon={ChevronRight} size="sm" color={colors.grey[0]} />
+      </Pressable>
+
+      {/* Category shortcuts — one grouped card, categories as quiet columns inside */}
+      <Text style={styles.sectionLabel}>{translate(language, 'diagnose.pickCategory')}</Text>
+      <View style={styles.catCard}>
+        {CATEGORIES.map((category) => {
+          const meta = CATEGORY_META[category];
+          return (
+            <Pressable
+              key={category}
+              onPress={() => onStartDiagnosis(category)}
+              accessibilityRole="button"
+              accessibilityLabel={translate(language, meta.labelKey)}
+              style={styles.catItem}
+            >
+              <View style={styles.catIcon}>
+                <Icon icon={meta.icon} size="md" color={colors.grey[600]} />
+              </View>
+              <Text style={styles.catLabel} numberOfLines={1}>
+                {translate(language, meta.labelKey)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Reminders — horizontal rail of the latest alerts (tap for all) */}
+      {reminders.length > 0 ? (
+        <View style={styles.remindersSection}>
+          <View style={styles.recentHeader}>
+            <Text style={styles.sectionLabel}>Reminders</Text>
+            <Pressable
+              onPress={onOpenAlerts}
+              accessibilityRole="button"
+              accessibilityLabel={translate(language, 'home.seeAll')}
+              style={styles.seeAll}
+            >
+              <Text style={styles.seeAllText}>{translate(language, 'home.seeAll')}</Text>
+              <Icon icon={ChevronRight} size="xs" color={colors.primary[600]} />
+            </Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reminderRow}>
+            {reminders.map((alert) => {
+              const AlertIcon = TYPE_ICON[alert.type] ?? Bell;
+              return (
+                <Pressable
+                  key={alert.id}
+                  onPress={onOpenAlerts}
+                  accessibilityRole="button"
+                  accessibilityLabel={translate(language, `alerts.type.${alert.type}`)}
+                  style={styles.reminderCard}
+                >
+                  <View style={styles.reminderIcon}>
+                    <Icon icon={AlertIcon} size="sm" color={colors.grey[600]} />
+                  </View>
+                  <Text style={styles.reminderTitle} numberOfLines={1}>
+                    {translate(language, `alerts.type.${alert.type}`)}
+                  </Text>
+                  <Text style={styles.reminderBody} numberOfLines={2}>
+                    {alert.message}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Outbreak notice — dark informational card; only the action chip carries brand color */}
+      <Pressable
+        onPress={onOpenAlerts}
+        accessibilityRole="button"
+        accessibilityLabel={`${translate(language, 'home.outbreak.title')}. ${translate(language, 'home.outbreak.body')}`}
+        style={styles.outbreak}
+      >
+        <View style={styles.outbreakIcon}>
+          <Icon icon={TriangleAlert} size="sm" color={colors.grey[0]} />
+        </View>
+        <View style={styles.outbreakText}>
+          <Text style={styles.outbreakTitle}>{translate(language, 'home.outbreak.title')}</Text>
+          <Text style={styles.outbreakBody} numberOfLines={2}>
+            {translate(language, 'home.outbreak.body')}
+          </Text>
+        </View>
+        <View style={styles.outbreakAction}>
+          <Text style={styles.outbreakActionText}>View</Text>
+        </View>
+      </Pressable>
+
+      {/* Recent checks */}
+      {recent.length > 0 ? (
+        <View style={styles.recentSection}>
+          <View style={styles.recentHeader}>
+            <Text style={styles.sectionLabel}>{translate(language, 'home.recent')}</Text>
+            <Pressable
+              onPress={onSeeAllHistory}
+              accessibilityRole="button"
+              accessibilityLabel={translate(language, 'home.seeAll')}
+              style={styles.seeAll}
+            >
+              <Text style={styles.seeAllText}>{translate(language, 'home.seeAll')}</Text>
+              <Icon icon={ChevronRight} size="xs" color={colors.primary[600]} />
+            </Pressable>
+          </View>
+          <View style={styles.recentList}>
+            {recent.map((item) => (
+              <DiagnosisRow key={item.id} item={item} language={language} onPress={onOpenRecent} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: spacing[5] },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], flex: 1, minWidth: 0 },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[100],
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { ...typography.scale.titleMd, color: colors.grey[700] },
+  identityText: { flex: 1, minWidth: 0, gap: 1 },
+  greeting: { ...typography.scale.bodySm, color: colors.grey[500] },
+  name: { ...typography.scale.h5, color: colors.grey[900] },
+  // Plain bell — no circular border; the 44px box keeps the thumb-sized touch target.
+  bell: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellDot: {
+    position: 'absolute',
+    top: spacing[2],
+    right: spacing[2],
+    width: spacing[2],
+    height: spacing[2],
+    borderRadius: radius.full,
+    backgroundColor: colors.error[600],
+    borderWidth: 1.5,
+    borderColor: colors.surface.backgroundApp,
+  },
+
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[100],
+  },
+  searchPlaceholder: { ...typography.scale.bodyMd, color: colors.grey[500], flex: 1 },
+
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[4],
+    padding: spacing[5],
+    borderRadius: radius.xl,
+    backgroundColor: colors.primary[600],
+    overflow: 'hidden',
+    ...shadows.amberCard,
+  },
+  ctaGlow: {
+    position: 'absolute',
+    right: -26,
+    bottom: -26,
+    width: 120,
+    height: 120,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+  },
+  ctaIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaText: { flex: 1, gap: spacing[1] },
+  ctaTitle: { ...typography.scale.h4, color: colors.grey[0] },
+  ctaSub: { ...typography.scale.bodySm, color: colors.primary[100] },
+
+  sectionLabel: { ...typography.scale.tagMd, color: colors.grey[500] },
+  catCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing[4],
+    paddingHorizontal: spacing[2],
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+    ...shadows.xs,
+  },
+  catItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: spacing[2] },
+  catIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catLabel: { ...typography.scale.caption, color: colors.grey[700], fontWeight: '600' },
+
+  remindersSection: { gap: spacing[3] },
+  reminderRow: { gap: spacing[3], paddingVertical: spacing[1] },
+  reminderCard: {
+    width: 200,
+    gap: spacing[2],
+    padding: spacing[4],
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+    ...shadows.xs,
+  },
+  reminderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.lg,
+    backgroundColor: colors.grey[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderTitle: { ...typography.scale.titleSm, color: colors.grey[900] },
+  reminderBody: { ...typography.scale.bodySm, color: colors.grey[500] },
+
+  outbreak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    padding: spacing[4],
+    borderRadius: radius.xl,
+    backgroundColor: colors.grey[900],
+  },
+  outbreakIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.lg,
+    backgroundColor: colors.grey[800],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outbreakText: { flex: 1, minWidth: 0, gap: 2 },
+  outbreakTitle: { ...typography.scale.titleSm, color: colors.grey[0] },
+  outbreakBody: { ...typography.scale.bodySm, color: colors.grey[400] },
+  outbreakAction: {
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.full,
+    backgroundColor: colors.primary[600],
+  },
+  outbreakActionText: { ...typography.scale.buttonSm, color: colors.grey[0] },
+
+  recentSection: { gap: spacing[3] },
+  recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
+  seeAllText: { ...typography.scale.buttonSm, color: colors.primary[600] },
+  recentList: { gap: spacing[2] },
+});

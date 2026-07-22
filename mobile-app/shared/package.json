@@ -1,0 +1,11 @@
+{
+  "name": "@yieldshield/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared tokens, types, constants, and validation schemas for YieldShield",
+  "main": "index.ts",
+  "dependencies": {
+    "zod": "3.23.8"
+  }
+}

@@ -1,0 +1,114 @@
+/**
+ * Notification service. Owns listing, read state, and per-user preferences. Preference rows are
+ * created at registration; this service upserts defensively for older accounts.
+ */
+
+import type { PaginationMeta } from '@shared/types/api.types';
+import type { Notification, NotificationPreferences } from '@shared/types/notification.types';
+import type { NotificationPreferencesInput } from '@shared/validation/user.validation';
+
+import { db } from '../db/knex';
+import {
+  TABLES,
+  type NotificationPreferencesRow,
+  type NotificationRow,
+} from '../models/tables';
+
+const DEFAULT_PREFERENCES: NotificationPreferences = {
+  outbreak_alert: true,
+  vaccination_reminder: true,
+  treatment_followup: true,
+  re_diagnosis: false,
+  seasonal: true,
+  system: true,
+};
+
+function toNotification(row: NotificationRow): Notification {
+  return {
+    id: row.id,
+    type: row.type,
+    message: row.message,
+    is_read: row.is_read,
+    created_at: row.created_at,
+  };
+}
+
+function toPreferences(row: NotificationPreferencesRow): NotificationPreferences {
+  return {
+    outbreak_alert: row.outbreak_alert,
+    vaccination_reminder: row.vaccination_reminder,
+    treatment_followup: row.treatment_followup,
+    re_diagnosis: row.re_diagnosis,
+    seasonal: row.seasonal,
+    system: row.system,
+  };
+}
+
+export const notificationService = {
+  async list(
+    userId: string,
+    page: number,
+    perPage: number,
+    isRead?: boolean
+  ): Promise<{ data: Notification[]; meta: PaginationMeta }> {
+    const base = db<NotificationRow>(TABLES.NOTIFICATIONS).where({ user_id: userId });
+    if (isRead !== undefined) base.andWhere({ is_read: isRead });
+
+    const [{ count }] = await base.clone().count<{ count: string }[]>('* as count');
+    const total = Number(count);
+
+    const rows = await base
+      .clone()
+      .orderBy('created_at', 'desc')
+      .limit(perPage)
+      .offset((page - 1) * perPage);
+
+    return {
+      data: rows.map(toNotification),
+      meta: { page, per_page: perPage, total, total_pages: Math.max(1, Math.ceil(total / perPage)) },
+    };
+  },
+
+  async markRead(notificationId: string, userId: string): Promise<{ id: string; is_read: boolean }> {
+    await db(TABLES.NOTIFICATIONS)
+      .where({ id: notificationId, user_id: userId })
+      .update({ is_read: true });
+    return { id: notificationId, is_read: true };
+  },
+
+  async markAllRead(userId: string): Promise<{ updated: number }> {
+    const updated = await db(TABLES.NOTIFICATIONS)
+      .where({ user_id: userId, is_read: false })
+      .update({ is_read: true });
+    return { updated };
+  },
+
+  async getPreferences(userId: string): Promise<NotificationPreferences> {
+    const row = await db<NotificationPreferencesRow>(TABLES.NOTIFICATION_PREFERENCES)
+      .where({ user_id: userId })
+      .first();
+    return row ? toPreferences(row) : DEFAULT_PREFERENCES;
+  },
+
+  async updatePreferences(
+    userId: string,
+    input: NotificationPreferencesInput
+  ): Promise<NotificationPreferences> {
+    const existing = await db<NotificationPreferencesRow>(TABLES.NOTIFICATION_PREFERENCES)
+      .where({ user_id: userId })
+      .first();
+
+    if (existing) {
+      const [row] = await db<NotificationPreferencesRow>(TABLES.NOTIFICATION_PREFERENCES)
+        .where({ user_id: userId })
+        .update({ ...input, updated_at: new Date().toISOString() })
+        .returning('*');
+      return toPreferences(row);
+    }
+
+    const [row] = await db<NotificationPreferencesRow>(TABLES.NOTIFICATION_PREFERENCES)
+      .insert({ user_id: userId, ...input })
+      .returning('*');
+    return toPreferences(row);
+  },
+};

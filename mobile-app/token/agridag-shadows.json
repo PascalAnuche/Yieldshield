@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "product": "AgriDiag",
+    "file": "Shadows",
+    "version": "1.0",
+    "theme": "Harvest",
+    "color_reference": "agridag-colors.json",
+    "note": "All shadows use warm-tinted bases drawn from the primary and grey scales to stay on-palette. No cool grey or pure black shadows. Shadows are subtle — elevation is communicated through layering and border contrast, not heavy drop shadows."
+  },
+
+  "shadows": {
+
+    "xs": {
+      "token": "shadow-xs",
+      "use": "Resting state for small chips, tags, and inline badges",
+      "value": "0px 1px 2px rgba(146, 64, 14, 0.06)",
+      "color_source": "primary-800 (#92400E) at 6% opacity",
+      "elevation": "1 — barely lifted, almost flat"
+    },
+
+    "sm": {
+      "token": "shadow-sm",
+      "use": "Default card resting state, input fields, bottom nav bar",
+      "value": "0px 1px 3px rgba(146, 64, 14, 0.08), 0px 1px 2px rgba(146, 64, 14, 0.06)",
+      "color_source": "primary-800 (#92400E) at 8% and 6% opacity",
+      "elevation": "2 — subtle lift, default surface separation"
+    },
+
+    "md": {
+      "token": "shadow-md",
+      "use": "Hovered cards, dropdowns, floating action button resting state",
+      "value": "0px 4px 6px rgba(146, 64, 14, 0.07), 0px 2px 4px rgba(146, 64, 14, 0.06)",
+      "color_source": "primary-800 (#92400E) at 7% and 6% opacity",
+      "elevation": "3 — clearly elevated, interactive feel"
+    },
+
+    "lg": {
+      "token": "shadow-lg",
+      "use": "Bottom sheets, modals, floating diagnosis result panels",
+      "value": "0px 10px 15px rgba(146, 64, 14, 0.08), 0px 4px 6px rgba(146, 64, 14, 0.05)",
+      "color_source": "primary-800 (#92400E) at 8% and 5% opacity",
+      "elevation": "4 — prominent elevation, overlays and drawers"
+    },
+
+    "xl": {
+      "token": "shadow-xl",
+      "use": "Full-screen modals, onboarding overlays, image viewer",
+      "value": "0px 20px 25px rgba(146, 64, 14, 0.09), 0px 8px 10px rgba(146, 64, 14, 0.05)",
+      "color_source": "primary-800 (#92400E) at 9% and 5% opacity",
+      "elevation": "5 — highest layer in the stack"
+    },
+
+    "2xl": {
+      "token": "shadow-2xl",
+      "use": "Popovers on web/landing page, hero feature cards on marketing site",
+      "value": "0px 25px 50px rgba(146, 64, 14, 0.12)",
+      "color_source": "primary-800 (#92400E) at 12% opacity",
+      "elevation": "6 — web only, landing page depth effect"
+    },
+
+    "inner": {
+      "token": "shadow-inner",
+      "use": "Pressed button state, active input fields, tapped list items",
+      "value": "inset 0px 2px 4px rgba(146, 64, 14, 0.08)",
+      "color_source": "primary-800 (#92400E) at 8% opacity",
+      "elevation": "Recessed — communicates pressed or active state"
+    },
+
+    "brand_glow": {
+      "token": "shadow-brand-glow",
+      "use": "Focused primary CTA button, selected diagnosis card, active bottom nav icon",
+      "value": "0px 0px 0px 3px rgba(217, 119, 6, 0.20), 0px 1px 3px rgba(146, 64, 14, 0.10)",
+      "color_source": "primary-600 (#D97706) at 20% for outer ring, primary-800 (#92400E) at 10% for base",
+      "elevation": "Focus ring — accessibility and brand reinforcement"
+    },
+
+    "amber_card": {
+      "token": "shadow-amber-card",
+      "use": "Highlighted diagnosis result cards, active category selection cards, featured recommendation panels",
+      "value": "0px 4px 12px rgba(217, 119, 6, 0.14), 0px 1px 4px rgba(217, 119, 6, 0.08)",
+      "color_source": "primary-600 (#D97706) at 14% and 8% opacity",
+      "elevation": "3 — warm amber tint, signals selected or important content"
+    },
+
+    "success_glow": {
+      "token": "shadow-success-glow",
+      "use": "Successful diagnosis result card, treatment confirmed state, positive outcome badge",
+      "value": "0px 0px 0px 3px rgba(101, 163, 13, 0.18), 0px 2px 6px rgba(77, 124, 15, 0.10)",
+      "color_source": "success-600 (#65A30D) at 18% for outer ring, success-700 (#4D7C0F) at 10% for base",
+      "elevation": "Focus ring variant — success state"
+    },
+
+    "error_glow": {
+      "token": "shadow-error-glow",
+      "use": "Error input border focus, failed upload state, critical alert card",
+      "value": "0px 0px 0px 3px rgba(225, 29, 72, 0.16), 0px 2px 6px rgba(190, 18, 60, 0.10)",
+      "color_source": "error-600 (#E11D48) at 16% for outer ring, error-700 (#BE123C) at 10% for base",
+      "elevation": "Focus ring variant — error state"
+    },
+
+    "none": {
+      "token": "shadow-none",
+      "use": "Explicitly remove shadow — flat sections, full-bleed backgrounds, skeleton loaders",
+      "value": "none",
+      "elevation": "0 — flat"
+    }
+
+  }
+}

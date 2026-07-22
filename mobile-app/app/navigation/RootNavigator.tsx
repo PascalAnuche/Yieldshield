@@ -1,0 +1,229 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { DiagnosisCategory } from '@shared/constants/ENUMS';
+import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
+import { colors } from '@shared/tokens';
+import type { ApiErrorBody } from '@shared/types/api.types';
+
+import { AnalysingView } from '../components/features/AnalysingView/AnalysingView';
+import { OfflineBanner } from '../components/features/OfflineBanner/OfflineBanner';
+import type { LocalImage } from '../components/features/ImageUploader/ImageUploader';
+import { Screen } from '../components/ui/Screen/Screen';
+import { useDiagnoses } from '../hooks/useDiagnoses';
+import { useNotifications } from '../hooks/useNotifications';
+import AlertsScreen from '../screens/alerts/AlertsScreen';
+import AuthFlow from '../screens/auth/AuthFlow';
+import ChatScreen from '../screens/chat/ChatScreen';
+import CameraScreen from '../screens/diagnose/CameraScreen';
+import DiagnoseFormScreen from '../screens/diagnose/DiagnoseFormScreen';
+import DiagnosisResultScreen from '../screens/diagnose/DiagnosisResultScreen';
+import HistoryScreen from '../screens/history/HistoryScreen';
+import HomeScreen from '../screens/home/HomeScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
+import SettingsScreen from '../screens/settings/SettingsScreen';
+import SetupFlow from '../screens/setup/SetupFlow';
+import { useAppContext } from '../store/AppContext';
+import { StackRoute, TabRoute } from '../types/navigation.types';
+import { CATEGORY_META } from '../utils/categoryMeta';
+import { translate } from '../utils/i18n';
+import { BottomNav } from './BottomNav';
+
+/**
+ * Lightweight navigator. Holds tab + stack state and routes to screens. (A production build would
+ * swap in React Navigation; the route contracts in types/navigation.types.ts stay the same.)
+ */
+export function RootNavigator() {
+  const { isAuthenticated, needsProfileSetup, isOffline, language, setNotificationCount } = useAppContext();
+  const { unreadCount, refresh: refreshNotifications } = useNotifications();
+  const { submit } = useDiagnoses();
+
+  const [tab, setTab] = useState<TabRoute>(TabRoute.HOME);
+  const [stack, setStack] = useState<StackRoute>(StackRoute.TABS);
+  const [diagnosisId, setDiagnosisId] = useState<string | null>(null);
+
+  // Diagnosis draft — lives here so it survives the trip between the form and the scanner.
+  const [formCategory, setFormCategory] = useState<DiagnosisCategory | null>(null);
+  const [draftSpecies, setDraftSpecies] = useState('');
+  const [draftSymptoms, setDraftSymptoms] = useState('');
+  const [diagnosisError, setDiagnosisError] = useState<ApiErrorBody | null>(null);
+  // The snapped photo, shown on the analysing screen while the AI works.
+  const [analysingUri, setAnalysingUri] = useState<string | null>(null);
+
+  // Load the alert count once the session is active so the Home-header bell reflects unread alerts.
+  useEffect(() => {
+    if (isAuthenticated && !needsProfileSetup) void refreshNotifications();
+  }, [isAuthenticated, needsProfileSetup, refreshNotifications]);
+
+  useEffect(() => {
+    setNotificationCount(unreadCount);
+  }, [unreadCount, setNotificationCount]);
+
+  // Reset navigation when the session ends so the next sign-in starts at the home tab.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setTab(TabRoute.HOME);
+      setStack(StackRoute.TABS);
+      setDiagnosisId(null);
+      setFormCategory(null);
+    }
+  }, [isAuthenticated]);
+
+  const startDiagnosis = useCallback((category?: DiagnosisCategory) => {
+    setFormCategory(category ?? null);
+    setDraftSpecies('');
+    setDraftSymptoms('');
+    setDiagnosisError(null);
+    setStack(StackRoute.DIAGNOSE_FORM);
+  }, []);
+
+  const openResult = useCallback((id: string) => {
+    setDiagnosisId(id);
+    setStack(StackRoute.DIAGNOSIS_RESULT);
+  }, []);
+
+  /** Scanner handoff: a captured or picked photo runs the diagnosis immediately. The analysing
+   *  screen is held for a minimum duration so the scan reads as real work, never an instant cut. */
+  const scanAndDiagnose = useCallback(
+    async (image: LocalImage) => {
+      if (!formCategory) {
+        setStack(StackRoute.DIAGNOSE_FORM);
+        return;
+      }
+      setDiagnosisError(null);
+      setAnalysingUri(image.uri);
+      setStack(StackRoute.ANALYSING);
+      const MIN_ANALYSIS_MS = 6000;
+      const [diagnosis] = await Promise.all([
+        submit(
+          {
+            category: formCategory,
+            species_or_variety: draftSpecies || undefined,
+            symptoms_text: draftSymptoms || undefined,
+          },
+          [image]
+        ),
+        new Promise((resolve) => setTimeout(resolve, MIN_ANALYSIS_MS)),
+      ]);
+      if (diagnosis) {
+        openResult(diagnosis.id);
+      } else {
+        setDiagnosisError({ code: ApiErrorCode.AI_UNAVAILABLE, message: 'Diagnosis failed.' });
+        setStack(StackRoute.DIAGNOSE_FORM);
+      }
+    },
+    [formCategory, draftSpecies, draftSymptoms, submit, openResult]
+  );
+
+  const openAlerts = useCallback(() => setStack(StackRoute.ALERTS), []);
+  const openProfile = useCallback(() => setStack(StackRoute.PROFILE), []);
+  const backToTabs = useCallback(() => setStack(StackRoute.TABS), []);
+
+  const goToTab = useCallback((next: TabRoute) => {
+    setStack(StackRoute.TABS);
+    setTab(next);
+  }, []);
+
+  const openChatFor = useCallback((id: string) => {
+    setDiagnosisId(id);
+    setStack(StackRoute.TABS);
+    setTab(TabRoute.CHAT);
+  }, []);
+
+  if (!isAuthenticated) {
+    return <AuthFlow />;
+  }
+
+  if (needsProfileSetup) {
+    return <SetupFlow />;
+  }
+
+  const renderTab = (): React.ReactNode => {
+    switch (tab) {
+      case TabRoute.HOME:
+        return (
+          <HomeScreen
+            onStartDiagnosis={startDiagnosis}
+            onOpenProfile={openProfile}
+            onOpenAlerts={openAlerts}
+            onOpenChat={() => goToTab(TabRoute.CHAT)}
+            onSeeAllHistory={() => goToTab(TabRoute.HISTORY)}
+            onOpenRecent={openResult}
+          />
+        );
+      case TabRoute.HISTORY:
+        return <HistoryScreen onOpen={openResult} onStartDiagnosis={() => startDiagnosis()} />;
+      case TabRoute.CHAT:
+        return <ChatScreen diagnosisId={diagnosisId ?? undefined} />;
+      case TabRoute.SETTINGS:
+        return <SettingsScreen onOpenProfile={openProfile} onOpenAlerts={openAlerts} />;
+    }
+  };
+
+  const renderBody = (): React.ReactNode => {
+    if (stack === StackRoute.DIAGNOSE_FORM) {
+      return (
+        <DiagnoseFormScreen
+          category={formCategory}
+          onCategoryChange={setFormCategory}
+          species={draftSpecies}
+          onSpeciesChange={setDraftSpecies}
+          symptoms={draftSymptoms}
+          onSymptomsChange={setDraftSymptoms}
+          onScan={() => setStack(StackRoute.CAMERA)}
+          onPhotoReady={scanAndDiagnose}
+          diagnosisError={diagnosisError}
+          onBack={backToTabs}
+        />
+      );
+    }
+    if (stack === StackRoute.CAMERA) {
+      return (
+        <CameraScreen
+          categoryLabel={formCategory ? translate(language, CATEGORY_META[formCategory].labelKey) : undefined}
+          onScan={scanAndDiagnose}
+          onClose={() => setStack(StackRoute.DIAGNOSE_FORM)}
+        />
+      );
+    }
+    if (stack === StackRoute.ANALYSING) {
+      return (
+        <Screen scroll={false}>
+          <AnalysingView language={language} imageUri={analysingUri ?? undefined} />
+        </Screen>
+      );
+    }
+    if (stack === StackRoute.DIAGNOSIS_RESULT && diagnosisId !== null) {
+      return <DiagnosisResultScreen diagnosisId={diagnosisId} onAskAi={openChatFor} onBack={backToTabs} />;
+    }
+    if (stack === StackRoute.ALERTS) {
+      return <AlertsScreen onBack={backToTabs} />;
+    }
+    if (stack === StackRoute.PROFILE) {
+      return <ProfileScreen onUpgrade={() => undefined} onBack={backToTabs} />;
+    }
+    return renderTab();
+  };
+
+  const immersive = stack === StackRoute.CAMERA || stack === StackRoute.ANALYSING;
+
+  return (
+    <View style={styles.root}>
+      {isOffline ? <OfflineBanner language={language} /> : null}
+      <View style={styles.body}>{renderBody()}</View>
+      {/* Scanner and analysing are immersive — no tab bar. On other stack pages no tab is active. */}
+      {!immersive ? (
+        <BottomNav
+          active={stack === StackRoute.TABS ? tab : null}
+          onChange={goToTab}
+          onDiagnose={() => startDiagnosis()}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.surface.backgroundApp },
+  body: { flex: 1 },
+});
