@@ -1,6 +1,8 @@
 # Render blueprint — deploys the YieldShield API as a web service (free plan).
 # Dashboard: New + -> Blueprint -> connect this repo. One value must be pasted by hand:
-# DATABASE_URL (the Neon Postgres connection string) — Render prompts for it on first deploy.
+# DATABASE_URL — the Supabase Postgres connection string. Use the *Session pooler* URI from
+# Supabase's Connect dialog (aws-…pooler.supabase.com:5432); the direct db.…supabase.co host is
+# IPv6-only and unreachable from Render.
 #
 # NODE_ENV is `staging`: the built-in dev AI analyzer and local-disk image storage stay active
 # until a real AI provider (YS-121) and object storage (YS-110) are wired. Note the free plan's
@@ -26,7 +28,7 @@ services:
       - key: CORS_ALLOWED_ORIGINS
         value: http://localhost:8081
       - key: DATABASE_URL
-        sync: false # paste the Neon connection string (postgres://...sslmode=require)
+        sync: false # paste the Supabase Session-pooler string (postgresql://postgres.<ref>:…@aws-…pooler.supabase.com:5432/postgres)
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
