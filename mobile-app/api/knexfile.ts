@@ -6,12 +6,13 @@
 import type { Knex } from 'knex';
 
 import { loadConfig } from './config/env';
+import { buildConnection } from './db/connection';
 
 const config = loadConfig();
 
 const knexConfig: Knex.Config = {
   client: 'pg',
-  connection: config.DATABASE_URL,
+  connection: buildConnection(config.DATABASE_URL),
   migrations: {
     directory: './migrations',
     extension: 'ts',

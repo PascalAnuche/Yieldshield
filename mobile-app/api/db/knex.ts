@@ -6,11 +6,12 @@
 import knexFactory, { type Knex } from 'knex';
 
 import { loadConfig } from '../config/env';
+import { buildConnection } from './connection';
 
 const config = loadConfig();
 
 export const db: Knex = knexFactory({
   client: 'pg',
-  connection: config.DATABASE_URL,
+  connection: buildConnection(config.DATABASE_URL),
   pool: { min: 2, max: 10 },
 });
