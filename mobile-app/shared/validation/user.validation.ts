@@ -5,13 +5,14 @@
 
 import { z } from 'zod';
 
-import { DiagnosisCategory, Language } from '../constants/ENUMS';
+import { DiagnosisCategory, Language, UserRole } from '../constants/ENUMS';
 
 export const updateUserSchema = z
   .object({
     name: z.string().trim().min(1).max(255).optional(),
     location: z.string().trim().max(255).optional(),
     language: z.nativeEnum(Language).optional(),
+    role: z.nativeEnum(UserRole).optional(),
     farm_types: z.array(z.nativeEnum(DiagnosisCategory)).optional(),
   })
   .strict()

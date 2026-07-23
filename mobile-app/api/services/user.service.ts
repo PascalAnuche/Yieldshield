@@ -38,6 +38,7 @@ export const userService = {
     if (input.name !== undefined) patch.name = input.name;
     if (input.location !== undefined) patch.location = input.location;
     if (input.language !== undefined) patch.language = input.language;
+    if (input.role !== undefined) patch.role = input.role;
     if (input.farm_types !== undefined) patch.farm_types = JSON.stringify(input.farm_types);
 
     const [row] = await db<UserRow>(TABLES.USERS)

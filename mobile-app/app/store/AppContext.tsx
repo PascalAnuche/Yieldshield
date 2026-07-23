@@ -24,6 +24,8 @@ interface AppContextValue extends AppState {
   setNotificationCount(count: number): void;
   setNeedsProfileSetup(needsProfileSetup: boolean): void;
   completeProfileSetup(language: Language, role: UserRole): void;
+  /** Update the active language on the session user (local state; persistence is the hook's job). */
+  setLanguage(language: Language): void;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -44,6 +46,10 @@ export function AppProvider({ children }: { readonly children: React.ReactNode }
     setNeedsProfileSetup(false);
   }, []);
 
+  const setLanguage = useCallback((language: Language) => {
+    setUserState((current) => (current ? { ...current, language } : current));
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
@@ -57,8 +63,9 @@ export function AppProvider({ children }: { readonly children: React.ReactNode }
       setNotificationCount,
       setNeedsProfileSetup,
       completeProfileSetup,
+      setLanguage,
     }),
-    [user, isOffline, notificationCount, needsProfileSetup, setUser, completeProfileSetup]
+    [user, isOffline, notificationCount, needsProfileSetup, setUser, completeProfileSetup, setLanguage]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

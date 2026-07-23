@@ -16,9 +16,12 @@ import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { LegalModal, type LegalDoc } from '../auth/LegalModal';
+import { LanguageSheet } from './LanguageSheet';
 import { useAuth } from '../../hooks/useAuth';
+import { useProfile } from '../../hooks/useProfile';
 import { useAppContext } from '../../store/AppContext';
 import { translate } from '../../utils/i18n';
+import type { Language } from '@shared/constants/ENUMS';
 
 interface SettingsScreenProps {
   readonly onOpenProfile: () => void;
@@ -63,10 +66,17 @@ function SettingsRow({ icon, label, value, onPress }: RowProps) {
 export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: SettingsScreenProps) {
   const { user, language } = useAppContext();
   const { signOut } = useAuth();
+  const { changeLanguage } = useProfile();
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+  const [languageOpen, setLanguageOpen] = useState(false);
 
   const name = user?.name ?? 'Guest';
   const initial = name.charAt(0).toUpperCase();
+
+  const onPickLanguage = (next: Language) => {
+    setLanguageOpen(false);
+    if (next !== language) void changeLanguage(next);
+  };
 
   return (
     <View style={styles.root}>
@@ -97,7 +107,7 @@ export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: Settings
         <View style={styles.group}>
           <SettingsRow icon={UserRound} label="Profile" onPress={onOpenProfile} />
           <View style={styles.divider} />
-          <SettingsRow icon={Languages} label="Language" value={LANGUAGE_LABEL[language] ?? 'English'} onPress={onOpenProfile} />
+          <SettingsRow icon={Languages} label="Language" value={LANGUAGE_LABEL[language] ?? 'English'} onPress={() => setLanguageOpen(true)} />
           <View style={styles.divider} />
           <SettingsRow icon={Bell} label="Notifications" onPress={onOpenAlerts} />
         </View>
@@ -118,6 +128,12 @@ export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: Settings
       </Screen>
 
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
+      <LanguageSheet
+        open={languageOpen}
+        current={language}
+        onSelect={onPickLanguage}
+        onClose={() => setLanguageOpen(false)}
+      />
     </View>
   );
 }
