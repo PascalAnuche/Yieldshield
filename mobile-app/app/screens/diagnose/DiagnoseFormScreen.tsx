@@ -10,11 +10,10 @@ import { Icon } from '../../components/ui/Icon/Icon';
 import { Input } from '../../components/ui/Input/Input';
 import { Screen } from '../../components/ui/Screen/Screen';
 import type { LocalImage } from '../../components/features/ImageUploader/ImageUploader';
-import { ERROR_MESSAGES } from '../../constants/MESSAGES';
 import { useAppContext } from '../../store/AppContext';
 import { CATEGORIES, CATEGORY_META } from '../../utils/categoryMeta';
 import { imagePicker } from '../../utils/imagePicker';
-import { translate } from '../../utils/i18n';
+import { translate, translateError } from '../../utils/i18n';
 
 // DOM globals for the web upload path; every use is web-guarded.
 const dom = globalThis as unknown as {
@@ -141,7 +140,7 @@ export default function DiagnoseFormScreen({
                   <View style={styles.menuCopy}>
                     <Text style={styles.menuLabel}>{translate(language, meta.labelKey)}</Text>
                     <Text style={styles.menuHint} numberOfLines={1}>
-                      {meta.examples}
+                      {translate(language, meta.examplesKey)}
                     </Text>
                   </View>
                   {isSelected ? <Icon icon={Check} size="sm" color={colors.primary[600]} /> : null}
@@ -153,8 +152,19 @@ export default function DiagnoseFormScreen({
       </View>
 
       {/* Optional context — known before the scan, so it feeds the diagnosis */}
-      <Input label="Species or variety (optional)" value={species} onChangeText={onSpeciesChange} placeholder="e.g. Maize, Goat, Catfish" />
-      <Input label="Symptoms (optional)" value={symptoms} onChangeText={onSymptomsChange} placeholder="Describe what you see" multiline />
+      <Input
+        label={translate(language, 'diagnose.speciesLabel')}
+        value={species}
+        onChangeText={onSpeciesChange}
+        placeholder={translate(language, 'diagnose.speciesPlaceholder')}
+      />
+      <Input
+        label={translate(language, 'diagnose.symptomsLabel')}
+        value={symptoms}
+        onChangeText={onSymptomsChange}
+        placeholder={translate(language, 'diagnose.symptomsPlaceholder')}
+        multiline
+      />
 
       {/* Scan tips */}
       <View style={styles.tips}>
@@ -167,7 +177,7 @@ export default function DiagnoseFormScreen({
 
       {diagnosisError ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
-          {ERROR_MESSAGES[diagnosisError.code]}
+          {translateError(language, diagnosisError.code)}
         </Text>
       ) : null}
 
@@ -196,7 +206,7 @@ export default function DiagnoseFormScreen({
           {translate(language, 'capture.upload')}
         </Text>
       </Pressable>
-      {!canScan ? <Text style={styles.gateHint}>Pick a category to start scanning.</Text> : null}
+      {!canScan ? <Text style={styles.gateHint}>{translate(language, 'diagnose.gateHint')}</Text> : null}
     </Screen>
   );
 }

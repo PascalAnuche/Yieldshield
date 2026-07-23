@@ -2,66 +2,67 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bird, Cat, ChevronLeft, Fish, Sprout, Stethoscope, Wheat, type LucideIcon } from 'lucide-react-native';
 
-import { UserRole } from '@shared/constants/ENUMS';
+import { Language, UserRole } from '@shared/constants/ENUMS';
 import { colors, iconSize, radius, shadows, spacing, typography } from '@shared/tokens';
 
 import { Button } from '../../components/ui/Button/Button';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { rem } from '../../utils/rem';
+import { roleKey, translate } from '../../utils/i18n';
 import { SetupProgress } from './SetupProgress';
 
 interface RoleScreenProps {
+  readonly language?: Language;
   readonly onBack: () => void;
   readonly onContinue: (role: UserRole) => void;
 }
 
 interface RoleOption {
   readonly role: UserRole;
-  readonly label: string;
-  readonly hint: string;
   readonly icon: LucideIcon;
 }
 
 const ROLES: readonly RoleOption[] = [
-  { role: UserRole.FARMER, label: 'Farmer', hint: 'Crops & harvests', icon: Wheat },
-  { role: UserRole.ANIMAL_REARER, label: 'Animal Rearer', hint: 'Cattle, goats & poultry', icon: Bird },
-  { role: UserRole.VET, label: 'Vet Doctor', hint: 'Animal health expert', icon: Stethoscope },
-  { role: UserRole.PLANT_OWNER, label: 'Plant Owner', hint: 'Garden & houseplants', icon: Sprout },
-  { role: UserRole.PET_OWNER, label: 'Pet Owner', hint: 'Dogs, cats & more', icon: Cat },
-  { role: UserRole.FISH_FARMER, label: 'Fish Farmer', hint: 'Ponds & aquaculture', icon: Fish },
+  { role: UserRole.FARMER, icon: Wheat },
+  { role: UserRole.ANIMAL_REARER, icon: Bird },
+  { role: UserRole.VET, icon: Stethoscope },
+  { role: UserRole.PLANT_OWNER, icon: Sprout },
+  { role: UserRole.PET_OWNER, icon: Cat },
+  { role: UserRole.FISH_FARMER, icon: Fish },
 ];
 
 /**
  * Second post-signup step: pick the role that fits best. The choice tailors default
  * diagnosis categories, tips, and alerts across the app.
  */
-export default function RoleScreen({ onBack, onContinue }: RoleScreenProps) {
+export default function RoleScreen({ language = Language.EN, onBack, onContinue }: RoleScreenProps) {
   const [selected, setSelected] = useState<UserRole | null>(null);
 
   return (
     <Screen>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={styles.back}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={translate(language, 'common.back')} hitSlop={8} style={styles.back}>
         <ChevronLeft size={iconSize.sm} color={colors.grey[700]} strokeWidth={1.5} />
-        <Text style={styles.backLabel}>Back</Text>
+        <Text style={styles.backLabel}>{translate(language, 'common.back')}</Text>
       </Pressable>
 
       <SetupProgress step={2} />
 
       <View style={styles.header}>
-        <Text style={styles.title}>Who are you?</Text>
-        <Text style={styles.subtitle}>Tap the one that fits you best — we’ll tailor diagnoses and tips to it.</Text>
+        <Text style={styles.title}>{translate(language, 'setup.role.title')}</Text>
+        <Text style={styles.subtitle}>{translate(language, 'setup.role.subtitle')}</Text>
       </View>
 
       <View style={styles.grid} accessibilityRole="radiogroup">
         {ROLES.map((option) => {
           const isSelected = option.role === selected;
           const IconComponent = option.icon;
+          const label = translate(language, roleKey(option.role));
           return (
             <Pressable
               key={option.role}
               onPress={() => setSelected(option.role)}
               accessibilityRole="radio"
-              accessibilityLabel={option.label}
+              accessibilityLabel={label}
               accessibilityState={{ selected: isSelected }}
               style={[styles.card, isSelected && styles.cardSelected]}
             >
@@ -75,8 +76,8 @@ export default function RoleScreen({ onBack, onContinue }: RoleScreenProps) {
                   strokeWidth={1.5}
                 />
               </View>
-              <Text style={styles.cardLabel}>{option.label}</Text>
-              <Text style={styles.cardHint}>{option.hint}</Text>
+              <Text style={styles.cardLabel}>{label}</Text>
+              <Text style={styles.cardHint}>{translate(language, `${roleKey(option.role)}.hint`)}</Text>
             </Pressable>
           );
         })}
@@ -84,7 +85,7 @@ export default function RoleScreen({ onBack, onContinue }: RoleScreenProps) {
 
       <View style={styles.footer}>
         <Button
-          label={selected ? 'Continue' : 'Pick a role to continue'}
+          label={selected ? translate(language, 'common.continue') : translate(language, 'setup.role.pick')}
           onPress={() => {
             if (selected) onContinue(selected);
           }}
@@ -92,7 +93,7 @@ export default function RoleScreen({ onBack, onContinue }: RoleScreenProps) {
           size="lg"
           fullWidth
         />
-        <Text style={styles.hint}>You can update your role anytime in your Profile.</Text>
+        <Text style={styles.hint}>{translate(language, 'setup.role.hint')}</Text>
       </View>
     </Screen>
   );

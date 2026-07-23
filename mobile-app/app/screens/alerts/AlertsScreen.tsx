@@ -48,9 +48,9 @@ export default function AlertsScreen({ onBack }: AlertsScreenProps) {
       ) : items.length === 0 ? (
         <EmptyState
           icon={BellOff}
-          headline="No alerts yet"
-          body="Outbreak warnings, reminders, and seasonal tips will appear here."
-          actionLabel="Refresh"
+          headline={translate(language, 'alerts.empty.headline')}
+          body={translate(language, 'alerts.empty.body')}
+          actionLabel={translate(language, 'common.refresh')}
           onAction={() => void refresh()}
         />
       ) : (

@@ -10,8 +10,7 @@ import { Screen } from '../../components/ui/Screen/Screen';
 import { Spinner } from '../../components/ui/Spinner/Spinner';
 import { useChat } from '../../hooks/useChat';
 import { useAppContext } from '../../store/AppContext';
-import { ERROR_MESSAGES } from '../../constants/MESSAGES';
-import { translate } from '../../utils/i18n';
+import { translate, translateError } from '../../utils/i18n';
 
 interface ChatScreenProps {
   readonly diagnosisId?: string;
@@ -48,10 +47,10 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
         ))}
         {isSending ? (
           <View style={styles.typing}>
-            <Spinner accessibilityLabel="Assistant is typing" />
+            <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
           </View>
         ) : null}
-        {error ? <Text style={styles.error}>{ERROR_MESSAGES[error.code]}</Text> : null}
+        {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
       </ScrollView>
 
       <View style={styles.composerWrap}>
@@ -92,7 +91,7 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
           <Pressable
             onPress={() => sendMessage(draft)}
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={translate(language, 'common.send')}
             disabled={isSending}
             style={styles.sendButton}
           >

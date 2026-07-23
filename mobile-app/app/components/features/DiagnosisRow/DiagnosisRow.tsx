@@ -21,8 +21,10 @@ interface DiagnosisRowProps {
 export function DiagnosisRow({ item, language = Language.EN, onPress }: DiagnosisRowProps) {
   const meta = CATEGORY_META[item.category];
   const status = diagnosisStatusStyle(item.status);
+  const statusLabel = translate(language, status.labelKey);
   const title =
-    item.top_diagnosis ?? (item.status === DiagnosisStatus.PENDING ? 'Analysing…' : 'No result');
+    item.top_diagnosis ??
+    translate(language, item.status === DiagnosisStatus.PENDING ? 'diagnose.analysingShort' : 'result.noResult');
   const categoryLabel = translate(language, meta.labelKey);
   const percent = item.confidence_score != null ? `${Math.round(item.confidence_score * 100)}%` : '—';
 
@@ -30,7 +32,7 @@ export function DiagnosisRow({ item, language = Language.EN, onPress }: Diagnosi
     <Pressable
       onPress={() => onPress(item.id)}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${categoryLabel}, ${status.label}`}
+      accessibilityLabel={`${title}, ${categoryLabel}, ${statusLabel}`}
       style={styles.row}
     >
       <View style={styles.tile}>
@@ -41,12 +43,12 @@ export function DiagnosisRow({ item, language = Language.EN, onPress }: Diagnosi
           {title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {categoryLabel} · {formatRelativeDate(item.created_at)}
+          {categoryLabel} · {formatRelativeDate(item.created_at, language)}
         </Text>
       </View>
       <View style={styles.trailing}>
         <Text style={styles.percent}>{percent}</Text>
-        <Text style={[styles.status, { color: status.color }]}>{status.label}</Text>
+        <Text style={[styles.status, { color: status.color }]}>{statusLabel}</Text>
       </View>
     </Pressable>
   );

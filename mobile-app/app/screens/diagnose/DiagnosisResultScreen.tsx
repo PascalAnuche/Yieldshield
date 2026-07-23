@@ -11,8 +11,7 @@ import { Screen } from '../../components/ui/Screen/Screen';
 import { SkeletonLoader } from '../../components/ui/SkeletonLoader/SkeletonLoader';
 import { diagnosisService } from '../../services/diagnosis.service';
 import { useAppContext } from '../../store/AppContext';
-import { ERROR_MESSAGES } from '../../constants/MESSAGES';
-import { translate } from '../../utils/i18n';
+import { translate, translateError } from '../../utils/i18n';
 import type { ApiErrorBody } from '@shared/types/api.types';
 
 interface DiagnosisResultScreenProps {
@@ -61,7 +60,7 @@ export default function DiagnosisResultScreen({ diagnosisId, onAskAi, onBack }: 
           <SkeletonLoader width="100%" height={120} />
         </View>
       ) : error ? (
-        <Text style={styles.error}>{ERROR_MESSAGES[error.code]}</Text>
+        <Text style={styles.error}>{translateError(language, error.code)}</Text>
       ) : diagnosis ? (
         <DiagnosisCard diagnosis={diagnosis} language={language} onAskAi={() => onAskAi(diagnosisId)} />
       ) : null}

@@ -50,7 +50,7 @@ export function NotificationItem({ notification, language = Language.EN }: Notif
       <View style={styles.body}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{notification.message}</Text>
-        <Text style={styles.meta}>{formatRelativeDate(notification.created_at)}</Text>
+        <Text style={styles.meta}>{formatRelativeDate(notification.created_at, language)}</Text>
       </View>
     </View>
   );

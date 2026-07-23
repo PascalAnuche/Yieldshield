@@ -97,33 +97,33 @@ export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: Settings
             <Text style={styles.accountName} numberOfLines={1}>
               {name}
             </Text>
-            <Text style={styles.accountHint}>View profile</Text>
+            <Text style={styles.accountHint}>{translate(language, 'common.viewProfile')}</Text>
           </View>
           <Icon icon={ChevronRight} size="sm" color={colors.grey[400]} />
         </Pressable>
 
         {/* Preferences */}
-        <Text style={styles.sectionLabel}>Preferences</Text>
+        <Text style={styles.sectionLabel}>{translate(language, 'settings.preferences')}</Text>
         <View style={styles.group}>
-          <SettingsRow icon={UserRound} label="Profile" onPress={onOpenProfile} />
+          <SettingsRow icon={UserRound} label={translate(language, 'profile.title')} onPress={onOpenProfile} />
           <View style={styles.divider} />
-          <SettingsRow icon={Languages} label="Language" value={LANGUAGE_LABEL[language] ?? 'English'} onPress={() => setLanguageOpen(true)} />
+          <SettingsRow icon={Languages} label={translate(language, 'profile.language')} value={LANGUAGE_LABEL[language] ?? 'English'} onPress={() => setLanguageOpen(true)} />
           <View style={styles.divider} />
-          <SettingsRow icon={Bell} label="Notifications" onPress={onOpenAlerts} />
+          <SettingsRow icon={Bell} label={translate(language, 'settings.notifications')} onPress={onOpenAlerts} />
         </View>
 
         {/* Legal */}
-        <Text style={styles.sectionLabel}>Legal</Text>
+        <Text style={styles.sectionLabel}>{translate(language, 'settings.legal')}</Text>
         <View style={styles.group}>
-          <SettingsRow icon={FileText} label="Terms of Service" onPress={() => setLegalDoc('terms')} />
+          <SettingsRow icon={FileText} label={translate(language, 'settings.terms')} onPress={() => setLegalDoc('terms')} />
           <View style={styles.divider} />
-          <SettingsRow icon={ShieldCheck} label="Privacy Policy" onPress={() => setLegalDoc('privacy')} />
+          <SettingsRow icon={ShieldCheck} label={translate(language, 'settings.privacy')} onPress={() => setLegalDoc('privacy')} />
         </View>
 
         {/* Sign out */}
-        <Pressable onPress={signOut} accessibilityRole="button" accessibilityLabel="Sign out" style={styles.signOut}>
+        <Pressable onPress={signOut} accessibilityRole="button" accessibilityLabel={translate(language, 'common.signOut')} style={styles.signOut}>
           <Icon icon={LogOut} size="sm" color={colors.error[600]} />
-          <Text style={styles.signOutText}>Sign out</Text>
+          <Text style={styles.signOutText}>{translate(language, 'common.signOut')}</Text>
         </Pressable>
       </Screen>
 

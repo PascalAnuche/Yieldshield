@@ -5,6 +5,8 @@ import { Check, X } from 'lucide-react-native';
 import { Language } from '@shared/constants/ENUMS';
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 
+import { translate } from '../../utils/i18n';
+
 interface LanguageOption {
   readonly code: Language;
   readonly label: string;
@@ -67,10 +69,10 @@ export function LanguageSheet({ open, current, onSelect, onClose }: LanguageShee
       <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.title}>Choose your language</Text>
-            <Text style={styles.subtitle}>Diagnoses, treatment steps, and chat follow this choice.</Text>
+            <Text style={styles.title}>{translate(current, 'setup.language.title')}</Text>
+            <Text style={styles.subtitle}>{translate(current, 'settings.languageSheetSub')}</Text>
           </View>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={translate(current, 'common.back')} style={styles.close}>
             <X size={20} color={colors.grey[600]} strokeWidth={1.5} />
           </Pressable>
         </View>

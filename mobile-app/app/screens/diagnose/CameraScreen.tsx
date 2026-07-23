@@ -202,7 +202,7 @@ export default function CameraScreen({ categoryLabel, onScan, onClose }: CameraS
       <SafeAreaView style={styles.overlay}>
         {/* Top bar */}
         <View style={styles.topBar}>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close camera" style={styles.chipButton}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={translate(language, 'capture.close')} style={styles.chipButton}>
             <Icon icon={X} size="sm" color={colors.grey[0]} />
           </Pressable>
           <View style={styles.hintPill}>
@@ -222,10 +222,8 @@ export default function CameraScreen({ categoryLabel, onScan, onClose }: CameraS
         <View style={styles.frameZone}>
           {permissionDenied ? (
             <View style={styles.permissionBox}>
-              <Text style={styles.permissionText}>
-                YieldShield needs camera access to scan your crop or animal.
-              </Text>
-              <Button label="Allow camera" onPress={() => void requestPermission()} size="md" />
+              <Text style={styles.permissionText}>{translate(language, 'capture.permission')}</Text>
+              <Button label={translate(language, 'capture.allow')} onPress={() => void requestPermission()} size="md" />
             </View>
           ) : (
             <View style={styles.frame} onLayout={(e) => setFrameHeight(e.nativeEvent.layout.height)}>
@@ -270,7 +268,7 @@ export default function CameraScreen({ categoryLabel, onScan, onClose }: CameraS
                 onPress={() => setTorch((on) => !on)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: torch }}
-                accessibilityLabel="Torch"
+                accessibilityLabel={translate(language, 'capture.torch')}
                 style={[styles.chipButton, torch && styles.chipButtonActive]}
               >
                 <Icon icon={torch ? Zap : ZapOff} size="sm" color={colors.grey[0]} />

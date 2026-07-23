@@ -7,6 +7,7 @@ import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 import { Button } from '../../components/ui/Button/Button';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { rem } from '../../utils/rem';
+import { translate } from '../../utils/i18n';
 import { SetupProgress } from './SetupProgress';
 
 interface LanguageScreenProps {
@@ -36,16 +37,18 @@ export default function LanguageScreen({ userName, initialLanguage = Language.EN
   const [selected, setSelected] = useState<Language>(initialLanguage);
 
   const firstName = userName?.trim().split(' ')[0] ?? null;
-  const welcome = firstName ? `Nice to meet you, ${firstName}.` : 'Nice to meet you.';
+  const welcome = firstName
+    ? translate(selected, 'setup.language.greetNamed', { name: firstName })
+    : translate(selected, 'setup.language.greet');
 
   return (
     <Screen>
       <SetupProgress step={1} />
 
       <View style={styles.header}>
-        <Text style={styles.title}>Choose your language</Text>
+        <Text style={styles.title}>{translate(selected, 'setup.language.title')}</Text>
         <Text style={styles.subtitle}>
-          {welcome} Diagnoses, treatment steps, and chat will all speak the language you pick.
+          {welcome} {translate(selected, 'setup.language.subtitle')}
         </Text>
       </View>
 
@@ -77,8 +80,8 @@ export default function LanguageScreen({ userName, initialLanguage = Language.EN
       </View>
 
       <View style={styles.footer}>
-        <Button label="Continue" onPress={() => onContinue(selected)} size="lg" fullWidth />
-        <Text style={styles.hint}>You can change this anytime in Settings.</Text>
+        <Button label={translate(selected, 'common.continue')} onPress={() => onContinue(selected)} size="lg" fullWidth />
+        <Text style={styles.hint}>{translate(selected, 'setup.language.hint')}</Text>
       </View>
     </Screen>
   );

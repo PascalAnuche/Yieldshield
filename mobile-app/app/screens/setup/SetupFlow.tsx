@@ -35,6 +35,7 @@ export default function SetupFlow() {
 
   return (
     <RoleScreen
+      language={language}
       onBack={() => setPhase('language')}
       onContinue={(role) => void finishSetup(language, role)}
     />

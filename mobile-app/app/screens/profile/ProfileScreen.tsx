@@ -10,21 +10,12 @@ import { Screen } from '../../components/ui/Screen/Screen';
 import { Tag } from '../../components/ui/Tag/Tag';
 import { useAuth } from '../../hooks/useAuth';
 import { useAppContext } from '../../store/AppContext';
-import { translate } from '../../utils/i18n';
+import { roleKey, translate } from '../../utils/i18n';
 
 interface ProfileScreenProps {
   readonly onUpgrade: () => void;
   readonly onBack: () => void;
 }
-
-const ROLE_LABEL: Record<string, string> = {
-  farmer: 'Farmer',
-  animal_rearer: 'Animal Rearer',
-  vet: 'Vet Doctor',
-  plant_owner: 'Plant Owner',
-  pet_owner: 'Pet Owner',
-  fish_farmer: 'Fish Farmer',
-};
 
 const LANGUAGE_LABEL: Record<string, string> = {
   en: 'English',
@@ -73,15 +64,15 @@ export default function ProfileScreen({ onUpgrade, onBack }: ProfileScreenProps)
           <View style={styles.detailIcon}>
             <Icon icon={UserRound} size="sm" color={colors.primary[600]} />
           </View>
-          <Text style={styles.detailLabel}>Role</Text>
-          <Text style={styles.detailValue}>{ROLE_LABEL[user?.role ?? ''] ?? '—'}</Text>
+          <Text style={styles.detailLabel}>{translate(language, 'profile.role')}</Text>
+          <Text style={styles.detailValue}>{user?.role ? translate(language, roleKey(user.role)) : '—'}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.detailRow}>
           <View style={styles.detailIcon}>
             <Icon icon={Languages} size="sm" color={colors.primary[600]} />
           </View>
-          <Text style={styles.detailLabel}>Language</Text>
+          <Text style={styles.detailLabel}>{translate(language, 'profile.language')}</Text>
           <Text style={styles.detailValue}>{LANGUAGE_LABEL[user?.language ?? 'en']}</Text>
         </View>
       </View>
@@ -92,22 +83,20 @@ export default function ProfileScreen({ onUpgrade, onBack }: ProfileScreenProps)
           <View style={styles.upgrade}>
             <View style={styles.upgradeHeader}>
               <Icon icon={Sparkles} size="sm" color={colors.grey[0]} />
-              <Text style={styles.upgradeTitle}>Go Premium</Text>
+              <Text style={styles.upgradeTitle}>{translate(language, 'profile.goPremium')}</Text>
             </View>
-            <Text style={styles.upgradeBody}>
-              Unlimited diagnoses, priority AI, and expert referrals when you need them most.
-            </Text>
+            <Text style={styles.upgradeBody}>{translate(language, 'profile.premiumBody')}</Text>
           </View>
-          <Button label="Upgrade to Premium" onPress={onUpgrade} variant="primary" fullWidth />
+          <Button label={translate(language, 'profile.upgrade')} onPress={onUpgrade} variant="primary" fullWidth />
         </View>
       ) : (
         <View style={styles.premiumNote}>
           <Icon icon={Sparkles} size="sm" color={colors.success[600]} />
-          <Text style={styles.premiumText}>You have full access. Thank you for supporting YieldShield.</Text>
+          <Text style={styles.premiumText}>{translate(language, 'profile.premiumNote')}</Text>
         </View>
       )}
 
-      <Button label="Sign out" onPress={signOut} variant="ghost" icon={LogOut} fullWidth />
+      <Button label={translate(language, 'common.signOut')} onPress={signOut} variant="ghost" icon={LogOut} fullWidth />
     </Screen>
   );
 }

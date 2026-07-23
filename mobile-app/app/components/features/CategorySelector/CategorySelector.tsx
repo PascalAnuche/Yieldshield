@@ -38,7 +38,7 @@ export function CategorySelector({ selected, onSelect, language = Language.EN }:
             <View style={styles.body}>
               <Text style={styles.name}>{label}</Text>
               <Text style={styles.examples} numberOfLines={1}>
-                {meta.examples}
+                {translate(language, meta.examplesKey)}
               </Text>
             </View>
             <Icon

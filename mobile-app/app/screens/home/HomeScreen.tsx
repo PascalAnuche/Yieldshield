@@ -139,7 +139,7 @@ export default function HomeScreen({
       {reminders.length > 0 ? (
         <View style={styles.remindersSection}>
           <View style={styles.recentHeader}>
-            <Text style={styles.sectionLabel}>Reminders</Text>
+            <Text style={styles.sectionLabel}>{translate(language, 'home.reminders')}</Text>
             <Pressable
               onPress={onOpenAlerts}
               accessibilityRole="button"
@@ -194,7 +194,7 @@ export default function HomeScreen({
           </Text>
         </View>
         <View style={styles.outbreakAction}>
-          <Text style={styles.outbreakActionText}>View</Text>
+          <Text style={styles.outbreakActionText}>{translate(language, 'common.view')}</Text>
         </View>
       </Pressable>
 
