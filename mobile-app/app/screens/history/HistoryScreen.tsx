@@ -105,7 +105,9 @@ export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScree
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing[4] },
+  // flexGrow lets the content fill the screen so the empty state can centre in the space below
+  // the heading; with a list it simply grows to the content height and scrolls as normal.
+  content: { gap: spacing[4], flexGrow: 1 },
   heading: { gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodyMd, color: colors.grey[500] },

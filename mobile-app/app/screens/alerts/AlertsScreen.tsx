@@ -65,7 +65,8 @@ export default function AlertsScreen({ onBack }: AlertsScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing[4] },
+  // flexGrow lets the content fill the screen so the empty state centres in the available space.
+  content: { gap: spacing[4], flexGrow: 1 },
   back: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], alignSelf: 'flex-start' },
   backText: { ...typography.scale.titleSm, color: colors.grey[700] },
   title: { ...typography.scale.h2, color: colors.grey[900] },

@@ -27,7 +27,9 @@ export function EmptyState({ icon, headline, body, actionLabel, onAction }: Empt
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', justifyContent: 'center', padding: spacing[6], gap: spacing[3] },
+  // Fills the space its screen gives it (the screen's content grows) and centres the cluster,
+  // so the empty state sits in the middle of the page rather than stuck at the top.
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing[6], gap: spacing[3] },
   headline: { ...typography.scale.h4, color: colors.grey[800], textAlign: 'center' },
   body: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center' },
 });
