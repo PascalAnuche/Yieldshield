@@ -102,15 +102,24 @@ function decodeJwtClaims(token: string): Record<string, unknown> | null {
 }
 
 /**
- * A human display name for a social account. Providers include the real name in the token
- * (`given_name` = first name, `name` = full name); prefer those. Only when neither is present do
- * we derive a readable name from the email local-part (john.doe → John) — never the whole email.
+ * The real human name the provider put in the token — the full `name` (e.g. "Pascal Buchi") when
+ * present, else the `given_name`. Null when the token carries no name (e.g. Apple after the first
+ * sign-in, or the dev fallback). Never derived from the email here.
  */
-function socialDisplayName(claims: Record<string, unknown> | null, email: string | null): string | null {
-  const given = typeof claims?.given_name === 'string' ? claims.given_name.trim() : '';
-  if (given) return given;
+function claimName(claims: Record<string, unknown> | null): string | null {
   const full = typeof claims?.name === 'string' ? claims.name.trim() : '';
   if (full) return full;
+  const given = typeof claims?.given_name === 'string' ? claims.given_name.trim() : '';
+  return given || null;
+}
+
+/**
+ * A display name for a NEW social account: the provider name, else a readable email local-part
+ * (john.doe → John) — never the whole email. Falls back to the caller's provider default.
+ */
+function socialDisplayName(claims: Record<string, unknown> | null, email: string | null): string | null {
+  const provided = claimName(claims);
+  if (provided) return provided;
   if (email) {
     const token = email.split('@')[0].split(/[._-]+/).filter(Boolean)[0];
     if (token) return token.charAt(0).toUpperCase() + token.slice(1);
@@ -187,7 +196,30 @@ export const authService = {
       .where({ auth_provider: input.provider, provider_subject: subject })
       .first();
     if (existing) {
-      return { tokens: await issueTokens(existing), user: toAuthUser(existing), isNewUser: false };
+      // Keep the account in sync with the provider: if the token carries a real name (or an email
+      // we didn't have), refresh the stored values. This corrects accounts created before the name
+      // handling improved (e.g. a name that was the email local-part). Only a real provider name is
+      // used — never the email fallback — so a good name is never clobbered.
+      const patch: Record<string, unknown> = {};
+      const provided = claimName(claims);
+      if (provided && provided !== existing.name) patch.name = provided;
+      if (email && !existing.phone_or_email) {
+        const taken = await db<UserRow>(TABLES.USERS)
+          .where({ phone_or_email: email })
+          .whereNot({ id: existing.id })
+          .first();
+        if (!taken) patch.phone_or_email = email;
+      }
+      const row =
+        Object.keys(patch).length > 0
+          ? (
+              await db<UserRow>(TABLES.USERS)
+                .where({ id: existing.id })
+                .update({ ...patch, updated_at: new Date().toISOString() })
+                .returning('*')
+            )[0]
+          : existing;
+      return { tokens: await issueTokens(row), user: toAuthUser(row), isNewUser: false };
     }
 
     // Only attach the email if no other account already owns it (unique login identifier).
