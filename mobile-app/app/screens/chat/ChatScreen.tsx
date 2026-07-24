@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Dimensions,
   Keyboard,
   Platform,
   Pressable,
@@ -37,21 +38,40 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
   const { turns, isSending, error, send } = useChat();
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
-  // iOS doesn't resize the app for the keyboard, so lift the composer by the keyboard height.
-  // (Android resizes its own window, so no manual lift is needed there.)
+  // iOS doesn't resize the app for the keyboard, so lift the composer by the keyboard height —
+  // minus the space already below it (safe-area inset + padding), so it sits snug against the
+  // keyboard with no gap. (Android resizes its own window, so no manual lift is needed there.)
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [bottomInset, setBottomInset] = useState(0);
+  const composerRef = useRef<View>(null);
+  const keyboardHeightRef = useRef(0);
+
+  // Measure how much empty space sits below the composer at rest — only while un-lifted, so the
+  // padding we add doesn't feed back into the measurement.
+  const measureBottomInset = useCallback(() => {
+    if (Platform.OS !== 'ios' || keyboardHeightRef.current > 0) return;
+    composerRef.current?.measureInWindow((_x, y, _w, h) => {
+      setBottomInset(Math.max(0, Dimensions.get('window').height - (y + h)));
+    });
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return undefined;
-    const show = Keyboard.addListener('keyboardWillShow', (e) =>
-      setKeyboardHeight(e.endCoordinates?.height ?? 0)
-    );
-    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      keyboardHeightRef.current = e.endCoordinates?.height ?? 0;
+      setKeyboardHeight(keyboardHeightRef.current);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', () => {
+      keyboardHeightRef.current = 0;
+      setKeyboardHeight(0);
+    });
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
+
+  const lift = Platform.OS === 'ios' ? Math.max(keyboardHeight - bottomInset, 0) : 0;
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -67,7 +87,7 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
 
   return (
     <Screen scroll={false} contentStyle={styles.content}>
-      <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
+      <View style={[styles.flex, { paddingBottom: lift }]}>
         <View style={styles.heading}>
           <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
           <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
@@ -91,7 +111,7 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
           {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
         </ScrollView>
 
-        <View style={styles.composerWrap}>
+        <View ref={composerRef} style={styles.composerWrap} onLayout={measureBottomInset}>
           {turns.length === 0 ? (
             <ScrollView
               horizontal
