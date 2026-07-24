@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -37,6 +37,21 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
   const { turns, isSending, error, send } = useChat();
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
+  // iOS doesn't resize the app for the keyboard, so lift the composer by the keyboard height.
+  // (Android resizes its own window, so no manual lift is needed there.)
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return undefined;
+    const show = Keyboard.addListener('keyboardWillShow', (e) =>
+      setKeyboardHeight(e.endCoordinates?.height ?? 0)
+    );
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -52,10 +67,7 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
 
   return (
     <Screen scroll={false} contentStyle={styles.content}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={[styles.flex, { paddingBottom: keyboardHeight }]}>
         <View style={styles.heading}>
           <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
           <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
@@ -128,7 +140,7 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }
