@@ -1,22 +1,22 @@
 /**
- * App-wide configuration. Values are environment-injected at build time; no secrets live in the
- * client (.agent/rules/security.md). The AI service key and payment keys are never present here.
+ * App-wide configuration. No secrets live in the client (.agent/rules/security.md) — the AI
+ * service key and payment keys are never present here.
  */
-import Constants from 'expo-constants';
 
-/** In development, the dev machine's address is whatever host Metro is serving from
- *  (Constants.expoConfig.hostUri, e.g. "192.168.1.5:8081") — the API lives on the same machine
- *  on port 3000. This works on physical devices with no .env needed and survives IP changes. */
-function resolveApiBaseUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
-  const metroHost = Constants.expoConfig?.hostUri?.split(':')[0];
-  if (metroHost) return `http://${metroHost}:3000/api/v1`;
-  return 'http://localhost:3000/api/v1';
-}
+/**
+ * Backend base URL. The app talks to the always-on cloud backend (Render + Supabase) so sign-in
+ * works on any device and network with no local server. This is a plain constant — not read from
+ * EXPO_PUBLIC_* env — so it takes effect on a normal in-app reload, without a Metro restart or
+ * cache clear (env values are frozen into the bundle at Metro start and are easy to get stale).
+ *
+ * For local backend work, temporarily point this at your machine, e.g.
+ *   'http://192.168.1.5:3000/api/v1'  (your PC's LAN IP; run `npm run dev:stack`).
+ */
+const CLOUD_API_URL = 'https://yieldshield-api.onrender.com/api/v1';
 
 export const CONFIG = {
-  /** Backend base URL. EXPO_PUBLIC_API_URL overrides; otherwise derived from the Metro host. */
-  apiBaseUrl: resolveApiBaseUrl(),
+  /** Backend base URL — the live cloud API. */
+  apiBaseUrl: CLOUD_API_URL,
   /**
    * Preview mode — when true the API client returns local sample data instead of calling the
    * backend, so the app is tappable in Expo Go / web with no server running. Set to false to talk
