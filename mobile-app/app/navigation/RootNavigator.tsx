@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { DiagnosisCategory } from '@shared/constants/ENUMS';
 import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
@@ -41,9 +41,6 @@ export function RootNavigator() {
   const [tab, setTab] = useState<TabRoute>(TabRoute.HOME);
   const [stack, setStack] = useState<StackRoute>(StackRoute.TABS);
   const [diagnosisId, setDiagnosisId] = useState<string | null>(null);
-  // Hide the bottom nav while the keyboard is up — it sits below the screens, so leaving it visible
-  // keeps its height between a text input (e.g. chat) and the keyboard, covering the input.
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   // Diagnosis draft — lives here so it survives the trip between the form and the scanner.
   const [formCategory, setFormCategory] = useState<DiagnosisCategory | null>(null);
@@ -57,18 +54,6 @@ export function RootNavigator() {
   useEffect(() => {
     if (isAuthenticated && !needsProfileSetup) void refreshNotifications();
   }, [isAuthenticated, needsProfileSetup, refreshNotifications]);
-
-  // Track keyboard visibility to hide the bottom nav while typing (iOS fires the will* events).
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvent, () => setKeyboardOpen(true));
-    const hide = Keyboard.addListener(hideEvent, () => setKeyboardOpen(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
 
   useEffect(() => {
     setNotificationCount(unreadCount);
@@ -226,9 +211,8 @@ export function RootNavigator() {
     <View style={styles.root}>
       {isOffline ? <OfflineBanner language={language} /> : null}
       <View style={styles.body}>{renderBody()}</View>
-      {/* Scanner and analysing are immersive — no tab bar. Also hidden while the keyboard is up so
-          it doesn't sit between a text input and the keyboard. */}
-      {!immersive && !keyboardOpen ? (
+      {/* Scanner and analysing are immersive — no tab bar. On other stack pages no tab is active. */}
+      {!immersive ? (
         <BottomNav
           active={stack === StackRoute.TABS ? tab : null}
           diagnoseActive={stack === StackRoute.DIAGNOSE_FORM}
