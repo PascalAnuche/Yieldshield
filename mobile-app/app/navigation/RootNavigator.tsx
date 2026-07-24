@@ -215,6 +215,7 @@ export function RootNavigator() {
       {!immersive ? (
         <BottomNav
           active={stack === StackRoute.TABS ? tab : null}
+          diagnoseActive={stack === StackRoute.DIAGNOSE_FORM}
           onChange={goToTab}
           onDiagnose={() => startDiagnosis()}
         />

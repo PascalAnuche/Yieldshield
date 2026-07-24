@@ -11,6 +11,8 @@ import { TabRoute } from '../types/navigation.types';
 interface BottomNavProps {
   /** Active tab, or null when a stack page is open so no tab reads as selected. */
   readonly active: TabRoute | null;
+  /** True while the diagnose flow is open, so the centre label reads active like a tab. */
+  readonly diagnoseActive?: boolean;
   readonly onChange: (tab: TabRoute) => void;
   readonly onDiagnose: () => void;
 }
@@ -33,8 +35,9 @@ const RIGHT_TABS: readonly TabConfig[] = [
 
 /** Four labelled tabs plus a raised centre Diagnose button (component-rules.md: every tab keeps a
  *  visible label; active tab uses primary-600, inactive grey-400). */
-export function BottomNav({ active, onChange, onDiagnose }: BottomNavProps) {
+export function BottomNav({ active, diagnoseActive = false, onChange, onDiagnose }: BottomNavProps) {
   const { language } = useAppContext();
+  const diagnoseColor = diagnoseActive ? colors.primary[600] : colors.grey[400];
 
   const renderTab = (tab: TabConfig) => {
     const isActive = tab.route === active;
@@ -68,7 +71,7 @@ export function BottomNav({ active, onChange, onDiagnose }: BottomNavProps) {
         <View style={styles.fab}>
           <Icon icon={Camera} size="md" color={colors.grey[0]} />
         </View>
-        <Text style={styles.fabLabel}>{translate(language, 'diagnose.title')}</Text>
+        <Text style={[styles.fabLabel, { color: diagnoseColor }]}>{translate(language, 'diagnose.title')}</Text>
       </Pressable>
 
       {RIGHT_TABS.map(renderTab)}
