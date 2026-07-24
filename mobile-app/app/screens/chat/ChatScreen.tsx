@@ -140,14 +140,15 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
             <TextInput
               value={draft}
               onChangeText={setDraft}
-              onSubmitEditing={() => sendMessage(draft)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               placeholder={translate(language, 'chat.placeholder')}
               placeholderTextColor={colors.grey[400]}
               accessibilityLabel={translate(language, 'chat.placeholder')}
               style={[styles.input, WEB_NO_OUTLINE]}
-              returnKeyType="send"
+              multiline
+              blurOnSubmit={false}
+              returnKeyType="default"
             />
             <Pressable
               onPress={() => sendMessage(draft)}
@@ -191,7 +192,8 @@ const styles = StyleSheet.create({
 
   composer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    // Bottom-align so the send button stays put as the multiline field grows upward.
+    alignItems: 'flex-end',
     gap: spacing[2],
     paddingVertical: spacing[1],
     paddingLeft: spacing[4],
@@ -203,7 +205,14 @@ const styles = StyleSheet.create({
   },
   // Focus is shown on the pill's own border, not an outline inside the field.
   composerFocused: { borderColor: colors.primary[600] },
-  input: { flex: 1, ...typography.scale.bodyMd, color: colors.grey[900], paddingVertical: spacing[2] },
+  input: {
+    flex: 1,
+    ...typography.scale.bodyMd,
+    color: colors.grey[900],
+    paddingVertical: spacing[2],
+    minHeight: 24,
+    maxHeight: 120, // ~5 lines, then it scrolls internally
+  },
   sendButton: {
     width: 40,
     height: 40,
