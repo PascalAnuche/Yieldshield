@@ -101,6 +101,23 @@ function decodeJwtClaims(token: string): Record<string, unknown> | null {
   }
 }
 
+/**
+ * A human display name for a social account. Providers include the real name in the token
+ * (`given_name` = first name, `name` = full name); prefer those. Only when neither is present do
+ * we derive a readable name from the email local-part (john.doe → John) — never the whole email.
+ */
+function socialDisplayName(claims: Record<string, unknown> | null, email: string | null): string | null {
+  const given = typeof claims?.given_name === 'string' ? claims.given_name.trim() : '';
+  if (given) return given;
+  const full = typeof claims?.name === 'string' ? claims.name.trim() : '';
+  if (full) return full;
+  if (email) {
+    const token = email.split('@')[0].split(/[._-]+/).filter(Boolean)[0];
+    if (token) return token.charAt(0).toUpperCase() + token.slice(1);
+  }
+  return null;
+}
+
 interface SessionResult {
   tokens: AuthTokens;
   user: AuthUser;
@@ -179,7 +196,7 @@ export const authService = {
       : null;
 
     const fallbackName = input.provider === 'google' ? 'Google User' : 'Apple User';
-    const name = email ? email.split('@')[0] : fallbackName;
+    const name = socialDisplayName(claims, email) ?? fallbackName;
 
     const [row] = await db<UserRow>(TABLES.USERS)
       .insert({

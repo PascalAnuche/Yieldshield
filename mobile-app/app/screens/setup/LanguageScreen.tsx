@@ -7,6 +7,7 @@ import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 import { Button } from '../../components/ui/Button/Button';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { rem } from '../../utils/rem';
+import { firstNameFrom } from '../../utils/displayName';
 import { translate } from '../../utils/i18n';
 import { SetupProgress } from './SetupProgress';
 
@@ -36,7 +37,7 @@ const LANGUAGES: readonly LanguageOption[] = [
 export default function LanguageScreen({ userName, initialLanguage = Language.EN, onContinue }: LanguageScreenProps) {
   const [selected, setSelected] = useState<Language>(initialLanguage);
 
-  const firstName = userName?.trim().split(' ')[0] ?? null;
+  const firstName = firstNameFrom(userName, '');
   const welcome = firstName
     ? translate(selected, 'setup.language.greetNamed', { name: firstName })
     : translate(selected, 'setup.language.greet');

@@ -13,6 +13,7 @@ import { useDiagnoses } from '../../hooks/useDiagnoses';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useAppContext } from '../../store/AppContext';
 import { CATEGORIES, CATEGORY_META } from '../../utils/categoryMeta';
+import { firstNameFrom } from '../../utils/displayName';
 import { translate } from '../../utils/i18n';
 
 interface HomeScreenProps {
@@ -41,9 +42,8 @@ export default function HomeScreen({
     void refreshAlerts();
   }, [refresh, refreshAlerts]);
 
-  const name = user?.name ?? 'there';
-  const firstName = name.split(' ')[0];
-  const initial = name.charAt(0).toUpperCase();
+  const firstName = firstNameFrom(user?.name);
+  const initial = firstName.charAt(0).toUpperCase();
   const recent = items.slice(0, 3);
   const reminders = alerts.slice(0, 4);
 
