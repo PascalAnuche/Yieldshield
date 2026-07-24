@@ -1,5 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextStyle,
+} from 'react-native';
 import { Send } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '@shared/tokens';
@@ -16,10 +26,17 @@ interface ChatScreenProps {
   readonly diagnosisId?: string;
 }
 
+// react-native-web draws a default focus outline *inside* the field; we show focus on the pill's
+// border instead, so suppress it. (outlineStyle isn't part of RN's TextStyle types.)
+const WEB_NO_OUTLINE = (Platform.OS === 'web'
+  ? { outlineStyle: 'none' }
+  : null) as unknown as TextStyle | null;
+
 export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
   const { language } = useAppContext();
   const { turns, isSending, error, send } = useChat();
   const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -35,76 +52,90 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
 
   return (
     <Screen scroll={false} contentStyle={styles.content}>
-      <View style={styles.heading}>
-        <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
-        <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
-      </View>
-
-      <ScrollView style={styles.threadScroll} contentContainerStyle={styles.thread} showsVerticalScrollIndicator={false}>
-        <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
-        {turns.map((turn) => (
-          <ChatBubble key={turn.id} role={turn.role} message={turn.message} />
-        ))}
-        {isSending ? (
-          <View style={styles.typing}>
-            <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
-          </View>
-        ) : null}
-        {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
-      </ScrollView>
-
-      <View style={styles.composerWrap}>
-        {turns.length === 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickRow}
-          >
-            {quickKeys.map((key) => {
-              const label = translate(language, key);
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => sendMessage(label)}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  style={styles.quickChip}
-                >
-                  <Text style={styles.quickText}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
-
-        <View style={styles.composer}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            onSubmitEditing={() => sendMessage(draft)}
-            placeholder={translate(language, 'chat.placeholder')}
-            placeholderTextColor={colors.grey[400]}
-            accessibilityLabel={translate(language, 'chat.placeholder')}
-            style={styles.input}
-            returnKeyType="send"
-          />
-          <Pressable
-            onPress={() => sendMessage(draft)}
-            accessibilityRole="button"
-            accessibilityLabel={translate(language, 'common.send')}
-            disabled={isSending}
-            style={styles.sendButton}
-          >
-            <Icon icon={Send} size="sm" color={colors.grey[0]} />
-          </Pressable>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.heading}>
+          <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
+          <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
         </View>
-      </View>
+
+        <ScrollView
+          style={styles.threadScroll}
+          contentContainerStyle={styles.thread}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
+          {turns.map((turn) => (
+            <ChatBubble key={turn.id} role={turn.role} message={turn.message} />
+          ))}
+          {isSending ? (
+            <View style={styles.typing}>
+              <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
+            </View>
+          ) : null}
+          {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
+        </ScrollView>
+
+        <View style={styles.composerWrap}>
+          {turns.length === 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.quickRow}
+              keyboardShouldPersistTaps="handled"
+            >
+              {quickKeys.map((key) => {
+                const label = translate(language, key);
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => sendMessage(label)}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    style={styles.quickChip}
+                  >
+                    <Text style={styles.quickText}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          <View style={[styles.composer, focused && styles.composerFocused]}>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={() => sendMessage(draft)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={translate(language, 'chat.placeholder')}
+              placeholderTextColor={colors.grey[400]}
+              accessibilityLabel={translate(language, 'chat.placeholder')}
+              style={[styles.input, WEB_NO_OUTLINE]}
+              returnKeyType="send"
+            />
+            <Pressable
+              onPress={() => sendMessage(draft)}
+              accessibilityRole="button"
+              accessibilityLabel={translate(language, 'common.send')}
+              disabled={isSending}
+              style={styles.sendButton}
+            >
+              <Icon icon={Send} size="sm" color={colors.grey[0]} />
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, gap: spacing[3], paddingBottom: spacing[3] },
+  content: { flex: 1, paddingBottom: spacing[3] },
+  flex: { flex: 1, gap: spacing[3] },
   heading: { gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodySm, color: colors.grey[500] },
@@ -138,6 +169,8 @@ const styles = StyleSheet.create({
     borderColor: colors.surface.borderDefault,
     borderRadius: radius.full,
   },
+  // Focus is shown on the pill's own border, not an outline inside the field.
+  composerFocused: { borderColor: colors.primary[600] },
   input: { flex: 1, ...typography.scale.bodyMd, color: colors.grey[900], paddingVertical: spacing[2] },
   sendButton: {
     width: 40,
