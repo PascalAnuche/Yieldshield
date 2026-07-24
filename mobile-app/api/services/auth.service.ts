@@ -191,18 +191,20 @@ export const authService = {
           ? sha256(input.id_token)
           : `dev-${input.provider}`;
     const email = typeof claims?.email === 'string' ? claims.email.toLowerCase() : null;
+    // The real name from the provider: the client-supplied one (Apple's fullName, first sign-in
+    // only) takes precedence, then the token's name claim (Google). Never the email here.
+    const providerName = (input.name && input.name.trim()) || claimName(claims);
 
     const existing = await db<UserRow>(TABLES.USERS)
       .where({ auth_provider: input.provider, provider_subject: subject })
       .first();
     if (existing) {
-      // Keep the account in sync with the provider: if the token carries a real name (or an email
-      // we didn't have), refresh the stored values. This corrects accounts created before the name
+      // Keep the account in sync with the provider: if we now have a real name (or an email we
+      // didn't have), refresh the stored values. This corrects accounts created before the name
       // handling improved (e.g. a name that was the email local-part). Only a real provider name is
       // used — never the email fallback — so a good name is never clobbered.
       const patch: Record<string, unknown> = {};
-      const provided = claimName(claims);
-      if (provided && provided !== existing.name) patch.name = provided;
+      if (providerName && providerName !== existing.name) patch.name = providerName;
       if (email && !existing.phone_or_email) {
         const taken = await db<UserRow>(TABLES.USERS)
           .where({ phone_or_email: email })
@@ -228,7 +230,7 @@ export const authService = {
       : null;
 
     const fallbackName = input.provider === 'google' ? 'Google User' : 'Apple User';
-    const name = socialDisplayName(claims, email) ?? fallbackName;
+    const name = providerName ?? socialDisplayName(claims, email) ?? fallbackName;
 
     const [row] = await db<UserRow>(TABLES.USERS)
       .insert({

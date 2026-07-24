@@ -62,11 +62,15 @@ export const authService = {
 
   async signInWithProvider(
     provider: SocialProvider,
-    idToken?: string
+    idToken?: string,
+    name?: string
   ): Promise<ServiceResult<SocialSignInResult>> {
+    const body: Record<string, unknown> = { provider };
+    if (idToken) body.id_token = idToken;
+    if (name) body.name = name;
     const result = await request<SessionResponse>('/auth/social', {
       method: 'POST',
-      body: idToken ? { provider, id_token: idToken } : { provider },
+      body,
       auth: false,
     });
     if (result.error) return { data: null, error: result.error };

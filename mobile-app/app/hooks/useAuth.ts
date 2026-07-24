@@ -22,7 +22,7 @@ interface UseAuthResult {
   requestOtp(phoneOrEmail: string): Promise<boolean>;
   verifyOtp(input: OtpVerifyInput): Promise<boolean>;
   continueAsGuest(): Promise<boolean>;
-  signInWithProvider(provider: SocialProvider, idToken?: string): Promise<boolean>;
+  signInWithProvider(provider: SocialProvider, idToken?: string, name?: string): Promise<boolean>;
   registerWithEmail(input: EmailRegisterInput): Promise<boolean>;
   loginWithEmail(input: EmailLoginInput): Promise<boolean>;
   requestPasswordReset(email: string): Promise<boolean>;
@@ -76,10 +76,10 @@ export function useAuth(): UseAuthResult {
   }, [setUser]);
 
   const signInWithProvider = useCallback(
-    async (provider: SocialProvider, idToken?: string): Promise<boolean> => {
+    async (provider: SocialProvider, idToken?: string, name?: string): Promise<boolean> => {
       setIsLoading(true);
       setError(null);
-      const result = await authService.signInWithProvider(provider, idToken);
+      const result = await authService.signInWithProvider(provider, idToken, name);
       setIsLoading(false);
       if (result.error) {
         setError(result.error);

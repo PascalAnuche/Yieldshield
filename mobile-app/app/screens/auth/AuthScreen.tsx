@@ -100,8 +100,14 @@ export default function AuthScreen({ onEmail }: AuthScreenProps) {
         ],
       });
       if (!credential.identityToken) return;
+      // Apple returns the name only on the first authorization and never in the token, so forward
+      // it explicitly for the backend to store.
+      const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
       setPendingProvider('apple');
-      await signInWithProvider('apple', credential.identityToken);
+      await signInWithProvider('apple', credential.identityToken, fullName || undefined);
       setPendingProvider(null);
     } catch (caught) {
       // User dismissed the Apple sheet — not an error.

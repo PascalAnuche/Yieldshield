@@ -77,6 +77,9 @@ export const socialSignInSchema = z
     provider: z.enum(['google', 'apple']),
     /** Provider identity token — verified server-side once the provider SDKs land (YS-121). */
     id_token: z.string().min(1).optional(),
+    /** Display name from the provider. Apple only returns it (via `fullName`) on the first
+     *  authorization and never puts it in the token, so the client forwards it here. */
+    name: z.string().trim().min(1).max(255).optional(),
   })
   .strict();
 
