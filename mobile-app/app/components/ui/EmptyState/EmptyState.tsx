@@ -21,7 +21,7 @@ export function EmptyState({ icon, headline, body, actionLabel, onAction }: Empt
       <Icon icon={icon} size="xl" color={colors.grey[300]} />
       <Text style={styles.headline}>{headline}</Text>
       <Text style={styles.body}>{body}</Text>
-      <Button label={actionLabel} onPress={onAction} variant="primary" size="md" />
+      <Button label={actionLabel} onPress={onAction} variant="primary" size="md" fullWidth />
     </View>
   );
 }
