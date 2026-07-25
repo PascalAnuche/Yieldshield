@@ -56,6 +56,7 @@ export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScree
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
           contentContainerStyle={styles.chips}
         >
           {chips.map((chip) => {
@@ -111,6 +112,9 @@ const styles = StyleSheet.create({
   heading: { gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodyMd, color: colors.grey[500] },
+  // A horizontal ScrollView defaults to flexGrow:1; cap it so the filter row keeps its own height
+  // instead of stretching to fill the (flexGrow) content.
+  chipsScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: spacing[2], paddingVertical: spacing[1] },
   chip: { paddingVertical: spacing[2], paddingHorizontal: spacing[4], borderRadius: radius.full },
   chipActive: { backgroundColor: colors.primary[600] },
