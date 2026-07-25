@@ -96,7 +96,9 @@ export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScre
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { gap: spacing[4] },
+  // flexGrow lets the content fill the screen so the empty state centres in the space below
+  // the header; with a list it grows to the content height and scrolls as normal.
+  content: { gap: spacing[4], flexGrow: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
   headingText: { flex: 1, gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
