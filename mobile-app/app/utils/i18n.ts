@@ -128,6 +128,11 @@ const en: Dictionary = {
   'chatHistory.sub': 'Your past conversations',
   'chatHistory.empty.headline': 'No chats yet',
   'chatHistory.empty.body': 'Ask the AI agronomist a question to start a conversation.',
+  'chat.hero': 'How can I help you today?',
+  'chat.suggest.diagnose': 'Diagnose a sick crop',
+  'chat.suggest.treatment': 'Recommend a treatment',
+  'chat.suggest.feeding': 'Feeding & care tips',
+  'chat.suggest.outbreak': 'Any outbreaks nearby?',
 
   // Profile
   'profile.title': 'Profile',
@@ -318,6 +323,11 @@ const ha: Dictionary = {
   'chatHistory.sub': 'Hirarrakin da ka yi a baya',
   'chatHistory.empty.headline': 'Babu hira tukuna',
   'chatHistory.empty.body': 'Tambayi gwanin AI tambaya don fara hira.',
+  'chat.hero': 'Yaya zan taimake ka yau?',
+  'chat.suggest.diagnose': 'Bincika shuka mara lafiya',
+  'chat.suggest.treatment': 'Ba da shawarar magani',
+  'chat.suggest.feeding': 'Shawarwarin ciyarwa & kulawa',
+  'chat.suggest.outbreak': 'Akwai annoba kusa?',
 
   'profile.title': 'Bayani',
   'profile.role': 'Matsayi',
@@ -498,6 +508,11 @@ const yo: Dictionary = {
   'chatHistory.sub': 'Àwọn ìjíròrò rẹ tẹ́lẹ̀',
   'chatHistory.empty.headline': 'Kò sí ìjíròrò síbẹ̀',
   'chatHistory.empty.body': 'Bi ọ̀mọ̀wé àgbẹ̀ AI ìbéèrè láti bẹ̀rẹ̀ ìjíròrò.',
+  'chat.hero': 'Báwo ni mo ṣe lè ràn ọ́ lọ́wọ́ lónìí?',
+  'chat.suggest.diagnose': 'Ṣàyẹ̀wò irúgbìn tó ń ṣàìsàn',
+  'chat.suggest.treatment': 'Dábàá ìtọ́jú',
+  'chat.suggest.feeding': 'Ìmọ̀ràn ìfunni & ìtọ́jú',
+  'chat.suggest.outbreak': 'Ǹjẹ́ àjàkálẹ̀ wà nítòsí?',
 
   'profile.title': 'Àkọọ́lẹ̀',
   'profile.role': 'Ipò',
@@ -679,6 +694,11 @@ const ig: Dictionary = {
   'chatHistory.sub': 'Mkparịta ụka gị gara aga',
   'chatHistory.empty.headline': 'Enweghị mkparịta ụka ma',
   'chatHistory.empty.body': 'Jụọ ọkachamara ọrụ ugbo AI ajụjụ iji malite mkparịta ụka.',
+  'chat.hero': 'Kedu ka m ga-esi nyere gị aka taa?',
+  'chat.suggest.diagnose': 'Nyochaa ihe ọkụkụ na-arịa ọrịa',
+  'chat.suggest.treatment': 'Tụọ aro ọgwụgwọ',
+  'chat.suggest.feeding': 'Ndụmọdụ nri & nlekọta',
+  'chat.suggest.outbreak': 'Enwere ntiwa dị nso?',
 
   'profile.title': 'Profaịlụ',
   'profile.role': 'Ọrụ',

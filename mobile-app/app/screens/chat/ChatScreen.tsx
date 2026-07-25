@@ -11,9 +11,19 @@ import {
   View,
   type TextStyle,
 } from 'react-native';
-import { History, Send } from 'lucide-react-native';
+import {
+  History,
+  Leaf,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  Wheat,
+  type LucideIcon,
+} from 'lucide-react-native';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, radius, spacing, typography } from '@shared/tokens';
+import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 
 import { ChatBubble } from '../../components/features/ChatBubble/ChatBubble';
 import { Icon } from '../../components/ui/Icon/Icon';
@@ -33,6 +43,33 @@ interface ChatScreenProps {
 const WEB_NO_OUTLINE = (Platform.OS === 'web'
   ? { outlineStyle: 'none' }
   : null) as unknown as TextStyle | null;
+
+// Starter topics shown on the empty screen; tapping one sends it as the first question.
+const SUGGESTIONS: readonly { readonly key: string; readonly icon: LucideIcon; readonly color: string }[] = [
+  { key: 'chat.suggest.diagnose', icon: Leaf, color: colors.primary[600] },
+  { key: 'chat.suggest.treatment', icon: ShieldCheck, color: colors.success[600] },
+  { key: 'chat.suggest.feeding', icon: Wheat, color: colors.secondary[600] },
+  { key: 'chat.suggest.outbreak', icon: TriangleAlert, color: colors.error[600] },
+];
+
+/** Brand gradient glyph for the assistant — an amber→green square with a sparkle. */
+function AssistantGlyph() {
+  return (
+    <View style={styles.glyph}>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <SvgLinearGradient id="assistantGlyph" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={colors.primary[400]} />
+            <Stop offset="0.55" stopColor={colors.warning[500]} />
+            <Stop offset="1" stopColor={colors.success[500]} />
+          </SvgLinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#assistantGlyph)" />
+      </Svg>
+      <Sparkles size={34} color={colors.grey[0]} strokeWidth={1.75} />
+    </View>
+  );
+}
 
 export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenProps) {
   const { language } = useAppContext();
@@ -73,6 +110,7 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
   }, []);
 
   const lift = Platform.OS === 'ios' ? Math.max(keyboardHeight - bottomInset, 0) : 0;
+  const isEmpty = turns.length === 0;
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -84,16 +122,12 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
     [send, isSending]
   );
 
-  const quickKeys = ['chat.q1', 'chat.q2'];
-
   return (
     <Screen scroll={false} contentStyle={styles.content}>
       <View style={[styles.flex, { paddingBottom: lift }]}>
-        <View style={styles.heading}>
-          <View style={styles.headingText}>
-            <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
-            <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
-          </View>
+        {/* Minimal top bar — assistant name on the left, history on the right. */}
+        <View style={styles.topBar}>
+          <Text style={styles.topTitle}>{translate(language, 'chat.title')}</Text>
           <Pressable
             onPress={onOpenHistory}
             accessibilityRole="button"
@@ -104,33 +138,35 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
           </Pressable>
         </View>
 
-        <ScrollView
-          style={styles.threadScroll}
-          contentContainerStyle={styles.thread}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
-          {turns.map((turn) => (
-            <ChatBubble key={turn.id} role={turn.role} message={turn.message} />
-          ))}
-          {isSending ? (
-            <View style={styles.typing}>
-              <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
-            </View>
-          ) : null}
-          {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
-        </ScrollView>
+        {isEmpty ? (
+          <View style={styles.hero}>
+            <AssistantGlyph />
+            <Text style={styles.heroText}>{translate(language, 'chat.hero')}</Text>
+          </View>
+        ) : (
+          <ScrollView
+            style={styles.threadScroll}
+            contentContainerStyle={styles.thread}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
+            {turns.map((turn) => (
+              <ChatBubble key={turn.id} role={turn.role} message={turn.message} />
+            ))}
+            {isSending ? (
+              <View style={styles.typing}>
+                <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
+              </View>
+            ) : null}
+            {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
+          </ScrollView>
+        )}
 
         <View ref={composerRef} style={styles.composerWrap} onLayout={measureBottomInset}>
-          {turns.length === 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.quickRow}
-              keyboardShouldPersistTaps="handled"
-            >
-              {quickKeys.map((key) => {
+          {isEmpty ? (
+            <View style={styles.suggestions}>
+              {SUGGESTIONS.map(({ key, icon, color }) => {
                 const label = translate(language, key);
                 return (
                   <Pressable
@@ -138,13 +174,14 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
                     onPress={() => sendMessage(label)}
                     accessibilityRole="button"
                     accessibilityLabel={label}
-                    style={styles.quickChip}
+                    style={styles.suggestChip}
                   >
-                    <Text style={styles.quickText}>{label}</Text>
+                    <Icon icon={icon} size="xs" color={color} />
+                    <Text style={styles.suggestText}>{label}</Text>
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
           ) : null}
 
           <View style={[styles.composer, focused && styles.composerFocused]}>
@@ -180,8 +217,9 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
 const styles = StyleSheet.create({
   content: { flex: 1, paddingBottom: spacing[3] },
   flex: { flex: 1, gap: spacing[3] },
-  heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing[3] },
-  headingText: { flex: 1, gap: spacing[1] },
+
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topTitle: { ...typography.scale.titleMd, color: colors.grey[900] },
   historyButton: {
     width: 40,
     height: 40,
@@ -190,25 +228,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { ...typography.scale.h2, color: colors.grey[900] },
-  subtitle: { ...typography.scale.bodySm, color: colors.grey[500] },
+
+  // Empty-state hero — centred glyph + greeting.
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[5] },
+  glyph: {
+    width: 76,
+    height: 76,
+    borderRadius: radius['2xl'],
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.amberCard,
+  },
+  heroText: { ...typography.scale.h3, color: colors.grey[900], textAlign: 'center', maxWidth: 280 },
 
   threadScroll: { flex: 1 },
   thread: { gap: spacing[3], paddingVertical: spacing[2] },
   typing: { alignSelf: 'flex-start', paddingLeft: spacing[2] },
   error: { ...typography.scale.bodyMd, color: colors.error[600] },
 
-  composerWrap: { gap: spacing[2] },
-  quickRow: { gap: spacing[2] },
-  quickChip: {
+  composerWrap: { gap: spacing[3] },
+  suggestions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing[2],
+  },
+  suggestChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     borderRadius: radius.full,
     backgroundColor: colors.surface.backgroundCard,
     borderWidth: 1,
     borderColor: colors.surface.borderDefault,
+    ...shadows.xs,
   },
-  quickText: { ...typography.scale.buttonSm, color: colors.grey[500] },
+  suggestText: { ...typography.scale.buttonSm, color: colors.grey[700] },
 
   composer: {
     flexDirection: 'row',
@@ -221,6 +279,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surface.borderDefault,
     borderRadius: radius.full,
+    ...shadows.sm,
   },
   // Focus is shown on the pill's own border, not an outline inside the field.
   composerFocused: { borderColor: colors.primary[600] },
