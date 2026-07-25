@@ -19,6 +19,7 @@ export enum StackRoute {
   DIAGNOSIS_RESULT = 'diagnosis_result',
   ALERTS = 'alerts',
   PROFILE = 'profile',
+  CHAT_HISTORY = 'chat_history',
   ONBOARDING = 'onboarding',
 }
 

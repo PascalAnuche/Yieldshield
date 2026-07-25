@@ -14,6 +14,7 @@ import { useDiagnoses } from '../hooks/useDiagnoses';
 import { useNotifications } from '../hooks/useNotifications';
 import AlertsScreen from '../screens/alerts/AlertsScreen';
 import AuthFlow from '../screens/auth/AuthFlow';
+import ChatHistoryScreen from '../screens/chat/ChatHistoryScreen';
 import ChatScreen from '../screens/chat/ChatScreen';
 import CameraScreen from '../screens/diagnose/CameraScreen';
 import DiagnoseFormScreen from '../screens/diagnose/DiagnoseFormScreen';
@@ -24,6 +25,7 @@ import ProfileScreen from '../screens/profile/ProfileScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import SetupFlow from '../screens/setup/SetupFlow';
 import { useAppContext } from '../store/AppContext';
+import type { Conversation } from '../store/ChatStore';
 import { StackRoute, TabRoute } from '../types/navigation.types';
 import { CATEGORY_META } from '../utils/categoryMeta';
 import { translate } from '../utils/i18n';
@@ -130,6 +132,14 @@ export function RootNavigator() {
     setTab(TabRoute.CHAT);
   }, []);
 
+  const openChatHistory = useCallback(() => setStack(StackRoute.CHAT_HISTORY), []);
+
+  const reopenConversation = useCallback((conversation: Conversation) => {
+    setDiagnosisId(conversation.diagnosisId);
+    setStack(StackRoute.TABS);
+    setTab(TabRoute.CHAT);
+  }, []);
+
   if (!isAuthenticated) {
     return <AuthFlow />;
   }
@@ -154,7 +164,7 @@ export function RootNavigator() {
       case TabRoute.HISTORY:
         return <HistoryScreen onOpen={openResult} onStartDiagnosis={() => startDiagnosis()} />;
       case TabRoute.CHAT:
-        return <ChatScreen diagnosisId={diagnosisId ?? undefined} />;
+        return <ChatScreen diagnosisId={diagnosisId ?? undefined} onOpenHistory={openChatHistory} />;
       case TabRoute.SETTINGS:
         return <SettingsScreen onOpenProfile={openProfile} onOpenAlerts={openAlerts} />;
     }
@@ -201,6 +211,9 @@ export function RootNavigator() {
     }
     if (stack === StackRoute.PROFILE) {
       return <ProfileScreen onUpgrade={() => undefined} onBack={backToTabs} />;
+    }
+    if (stack === StackRoute.CHAT_HISTORY) {
+      return <ChatHistoryScreen onOpen={reopenConversation} onBack={() => goToTab(TabRoute.CHAT)} />;
     }
     return renderTab();
   };

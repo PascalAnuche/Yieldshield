@@ -124,6 +124,10 @@ const en: Dictionary = {
   'chat.q2': 'Is this contagious?',
   'chat.welcome': 'Hi! Ask me anything about your crops, animals, or fish — I reply in your language.',
   'chat.typing': 'Assistant is typing',
+  'chatHistory.title': 'Chat history',
+  'chatHistory.sub': 'Your past conversations',
+  'chatHistory.empty.headline': 'No chats yet',
+  'chatHistory.empty.body': 'Ask the AI agronomist a question to start a conversation.',
 
   // Profile
   'profile.title': 'Profile',
@@ -310,6 +314,10 @@ const ha: Dictionary = {
   'chat.q2': 'Yana kamuwa?',
   'chat.welcome': 'Sannu! Tambaye ni komai game da shuke-shuke, dabbobi ko kifi — zan amsa da harshenka.',
   'chat.typing': 'Mataimaki na rubutu',
+  'chatHistory.title': 'Tarihin Hira',
+  'chatHistory.sub': 'Hirarrakin da ka yi a baya',
+  'chatHistory.empty.headline': 'Babu hira tukuna',
+  'chatHistory.empty.body': 'Tambayi gwanin AI tambaya don fara hira.',
 
   'profile.title': 'Bayani',
   'profile.role': 'Matsayi',
@@ -486,6 +494,10 @@ const yo: Dictionary = {
   'chat.q2': 'Ṣé ó ń ràn?',
   'chat.welcome': 'Bàwo! Bi mí nípa irúgbìn, ẹranko tàbí ẹja rẹ — màá dáhùn ní èdè rẹ.',
   'chat.typing': 'Olùrànlọ́wọ́ ń kọ̀wé',
+  'chatHistory.title': 'Ìtàn Ìjíròrò',
+  'chatHistory.sub': 'Àwọn ìjíròrò rẹ tẹ́lẹ̀',
+  'chatHistory.empty.headline': 'Kò sí ìjíròrò síbẹ̀',
+  'chatHistory.empty.body': 'Bi ọ̀mọ̀wé àgbẹ̀ AI ìbéèrè láti bẹ̀rẹ̀ ìjíròrò.',
 
   'profile.title': 'Àkọọ́lẹ̀',
   'profile.role': 'Ipò',
@@ -663,6 +675,10 @@ const ig: Dictionary = {
   'chat.q2': 'Ọ na-efe efe?',
   'chat.welcome': 'Ndeewo! Jụọ m ihe ọ bụla gbasara ihe ọkụkụ, anụ ma ọ bụ azụ gị — m ga-aza n’asụsụ gị.',
   'chat.typing': 'Onye enyemaka na-ede',
+  'chatHistory.title': 'Akụkọ Mkparịta ụka',
+  'chatHistory.sub': 'Mkparịta ụka gị gara aga',
+  'chatHistory.empty.headline': 'Enweghị mkparịta ụka ma',
+  'chatHistory.empty.body': 'Jụọ ọkachamara ọrụ ugbo AI ajụjụ iji malite mkparịta ụka.',
 
   'profile.title': 'Profaịlụ',
   'profile.role': 'Ọrụ',

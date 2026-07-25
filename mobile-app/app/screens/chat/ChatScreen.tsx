@@ -11,7 +11,7 @@ import {
   View,
   type TextStyle,
 } from 'react-native';
-import { Send } from 'lucide-react-native';
+import { History, Send } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '@shared/tokens';
 
@@ -25,6 +25,7 @@ import { translate, translateError } from '../../utils/i18n';
 
 interface ChatScreenProps {
   readonly diagnosisId?: string;
+  readonly onOpenHistory: () => void;
 }
 
 // react-native-web draws a default focus outline *inside* the field; we show focus on the pill's
@@ -33,9 +34,9 @@ const WEB_NO_OUTLINE = (Platform.OS === 'web'
   ? { outlineStyle: 'none' }
   : null) as unknown as TextStyle | null;
 
-export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
+export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenProps) {
   const { language } = useAppContext();
-  const { turns, isSending, error, send } = useChat();
+  const { turns, isSending, error, send } = useChat(diagnosisId);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   // iOS doesn't resize the app for the keyboard, so lift the composer by the keyboard height —
@@ -78,9 +79,9 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
       const message = text.trim();
       if (!message || isSending) return;
       setDraft('');
-      await send(message, diagnosisId);
+      await send(message);
     },
-    [send, diagnosisId, isSending]
+    [send, isSending]
   );
 
   const quickKeys = ['chat.q1', 'chat.q2'];
@@ -89,8 +90,18 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
     <Screen scroll={false} contentStyle={styles.content}>
       <View style={[styles.flex, { paddingBottom: lift }]}>
         <View style={styles.heading}>
-          <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
-          <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
+          <View style={styles.headingText}>
+            <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
+            <Text style={styles.subtitle}>{translate(language, 'chat.sub')}</Text>
+          </View>
+          <Pressable
+            onPress={onOpenHistory}
+            accessibilityRole="button"
+            accessibilityLabel={translate(language, 'chatHistory.title')}
+            style={styles.historyButton}
+          >
+            <Icon icon={History} size="sm" color={colors.grey[700]} />
+          </Pressable>
         </View>
 
         <ScrollView
@@ -169,7 +180,16 @@ export default function ChatScreen({ diagnosisId }: ChatScreenProps) {
 const styles = StyleSheet.create({
   content: { flex: 1, paddingBottom: spacing[3] },
   flex: { flex: 1, gap: spacing[3] },
-  heading: { gap: spacing[1] },
+  heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing[3] },
+  headingText: { flex: 1, gap: spacing[1] },
+  historyButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodySm, color: colors.grey[500] },
 
