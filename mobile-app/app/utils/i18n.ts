@@ -20,6 +20,7 @@ const en: Dictionary = {
   'common.continue': 'Continue',
   'common.signOut': 'Sign out',
   'common.viewProfile': 'View profile',
+  'common.cancel': 'Cancel',
 
   // Navigation
   'nav.home': 'Home',
@@ -134,6 +135,9 @@ const en: Dictionary = {
   'chat.suggest.feeding': 'Feeding & care tips',
   'chat.suggest.outbreak': 'Any outbreaks nearby?',
   'chat.newChat': 'New chat',
+  'chat.delete.title': 'Delete this chat?',
+  'chat.delete.body': 'This conversation will be permanently removed.',
+  'chat.delete.confirm': 'Delete',
 
   // Profile
   'profile.title': 'Profile',
@@ -226,6 +230,7 @@ const ha: Dictionary = {
   'common.continue': 'Ci gaba',
   'common.signOut': 'Fita',
   'common.viewProfile': 'Duba bayani',
+  'common.cancel': 'Soke',
 
   'nav.home': 'Gida',
   'nav.history': 'Tarihi',
@@ -330,6 +335,9 @@ const ha: Dictionary = {
   'chat.suggest.feeding': 'Shawarwarin ciyarwa & kulawa',
   'chat.suggest.outbreak': 'Akwai annoba kusa?',
   'chat.newChat': 'Sabuwar hira',
+  'chat.delete.title': 'Share wannan hira?',
+  'chat.delete.body': 'Za a share wannan hira gaba ɗaya.',
+  'chat.delete.confirm': 'Share',
 
   'profile.title': 'Bayani',
   'profile.role': 'Matsayi',
@@ -413,6 +421,7 @@ const yo: Dictionary = {
   'common.continue': 'Tẹ̀síwájú',
   'common.signOut': 'Jáde',
   'common.viewProfile': 'Wo àkọọ́lẹ̀',
+  'common.cancel': 'Fagilé',
 
   'nav.home': 'Ilé',
   'nav.history': 'Ìtàn',
@@ -516,6 +525,9 @@ const yo: Dictionary = {
   'chat.suggest.feeding': 'Ìmọ̀ràn ìfunni & ìtọ́jú',
   'chat.suggest.outbreak': 'Ǹjẹ́ àjàkálẹ̀ wà nítòsí?',
   'chat.newChat': 'Ìjíròrò tuntun',
+  'chat.delete.title': 'Pa ìjíròrò yìí rẹ́?',
+  'chat.delete.body': 'A óò pa ìjíròrò yìí rẹ́ pátápátá.',
+  'chat.delete.confirm': 'Paarẹ́',
 
   'profile.title': 'Àkọọ́lẹ̀',
   'profile.role': 'Ipò',
@@ -599,6 +611,7 @@ const ig: Dictionary = {
   'common.continue': 'Gaa n’ihu',
   'common.signOut': 'Pụọ',
   'common.viewProfile': 'Lee profaịlụ',
+  'common.cancel': 'Kagbuo',
 
   'nav.home': 'Ụlọ',
   'nav.history': 'Akụkọ',
@@ -703,6 +716,9 @@ const ig: Dictionary = {
   'chat.suggest.feeding': 'Ndụmọdụ nri & nlekọta',
   'chat.suggest.outbreak': 'Enwere ntiwa dị nso?',
   'chat.newChat': 'Mkparịta ụka ọhụrụ',
+  'chat.delete.title': 'Hichapụ mkparịta ụka a?',
+  'chat.delete.body': 'A ga-ewepụ mkparịta ụka a kpamkpam.',
+  'chat.delete.confirm': 'Hichapụ',
 
   'profile.title': 'Profaịlụ',
   'profile.role': 'Ọrụ',

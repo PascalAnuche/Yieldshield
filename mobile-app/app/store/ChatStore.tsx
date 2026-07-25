@@ -38,6 +38,7 @@ interface ChatStoreValue {
   readonly conversations: readonly Conversation[];
   messagesFor(conversationId: string): readonly ChatTurn[];
   appendTurns(conversationId: string, diagnosisId: string | null, turns: readonly ChatTurn[]): void;
+  deleteConversation(conversationId: string): void;
 }
 
 const ChatStoreContext = createContext<ChatStoreValue | undefined>(undefined);
@@ -75,6 +76,15 @@ export function ChatProvider({ children }: { readonly children: React.ReactNode 
     []
   );
 
+  const deleteConversation = useCallback((conversationId: string) => {
+    setById((prev) => {
+      if (!prev[conversationId]) return prev;
+      const next = { ...prev };
+      delete next[conversationId];
+      return next;
+    });
+  }, []);
+
   const conversations = useMemo(
     () =>
       Object.values(byId)
@@ -84,8 +94,8 @@ export function ChatProvider({ children }: { readonly children: React.ReactNode 
   );
 
   const value = useMemo<ChatStoreValue>(
-    () => ({ conversations, messagesFor, appendTurns }),
-    [conversations, messagesFor, appendTurns]
+    () => ({ conversations, messagesFor, appendTurns, deleteConversation }),
+    [conversations, messagesFor, appendTurns, deleteConversation]
   );
 
   return <ChatStoreContext.Provider value={value}>{children}</ChatStoreContext.Provider>;

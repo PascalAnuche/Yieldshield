@@ -9,19 +9,22 @@ interface EmptyStateProps {
   readonly icon: IconComponent;
   readonly headline: string;
   readonly body: string;
-  readonly actionLabel: string;
-  readonly onAction: () => void;
+  /** Optional primary action. When omitted, the empty state is just the centred icon + text. */
+  readonly actionLabel?: string;
+  readonly onAction?: () => void;
 }
 
-/** Empty states are invitations to act, never dead ends (component-rules.md): icon + headline +
- *  one sentence + one primary action. */
+/** Empty states are invitations to act (component-rules.md): icon + headline + one sentence, with
+ *  an optional primary action. */
 export function EmptyState({ icon, headline, body, actionLabel, onAction }: EmptyStateProps) {
   return (
     <View style={styles.container}>
       <Icon icon={icon} size="xl" color={colors.grey[300]} />
       <Text style={styles.headline}>{headline}</Text>
       <Text style={styles.body}>{body}</Text>
-      <Button label={actionLabel} onPress={onAction} variant="primary" size="md" fullWidth />
+      {actionLabel && onAction ? (
+        <Button label={actionLabel} onPress={onAction} variant="primary" size="md" fullWidth />
+      ) : null}
     </View>
   );
 }

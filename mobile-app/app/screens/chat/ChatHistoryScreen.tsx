@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MessageCircle, MessagesSquare, Plus } from 'lucide-react-native';
 
@@ -10,6 +11,7 @@ import { useAppContext } from '../../store/AppContext';
 import { useChatStore, type Conversation } from '../../store/ChatStore';
 import { formatRelativeDate } from '../../utils/formatDate';
 import { translate } from '../../utils/i18n';
+import { DeleteChatSheet } from './DeleteChatSheet';
 
 interface ChatHistoryScreenProps {
   readonly onOpen: (conversation: Conversation) => void;
@@ -19,10 +21,12 @@ interface ChatHistoryScreenProps {
 /** The Ask-AI landing: past conversations (newest first) with a button to start a new chat. */
 export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScreenProps) {
   const { language } = useAppContext();
-  const { conversations } = useChatStore();
+  const { conversations, deleteConversation } = useChatStore();
+  const [pendingDelete, setPendingDelete] = useState<Conversation | null>(null);
 
   return (
-    <Screen contentStyle={styles.content}>
+    <View style={styles.root}>
+      <Screen contentStyle={styles.content}>
       <View style={styles.topBar}>
         <View style={styles.headingText}>
           <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
@@ -43,8 +47,6 @@ export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScre
           icon={MessagesSquare}
           headline={translate(language, 'chatHistory.empty.headline')}
           body={translate(language, 'chatHistory.empty.body')}
-          actionLabel={translate(language, 'chat.newChat')}
-          onAction={onNewChat}
         />
       ) : (
         <View style={styles.list}>
@@ -55,6 +57,8 @@ export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScre
               <Pressable
                 key={conversation.id}
                 onPress={() => onOpen(conversation)}
+                onLongPress={() => setPendingDelete(conversation)}
+                delayLongPress={350}
                 accessibilityRole="button"
                 accessibilityLabel={conversation.title}
                 style={styles.row}
@@ -76,11 +80,22 @@ export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScre
           })}
         </View>
       )}
-    </Screen>
+      </Screen>
+
+      <DeleteChatSheet
+        conversation={pendingDelete}
+        onConfirm={() => {
+          if (pendingDelete) deleteConversation(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        onClose={() => setPendingDelete(null)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   content: { gap: spacing[4] },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
   headingText: { flex: 1, gap: spacing[1] },
