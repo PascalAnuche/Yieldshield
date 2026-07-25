@@ -11,7 +11,7 @@ import { useAppContext } from '../../store/AppContext';
 import { useChatStore, type Conversation } from '../../store/ChatStore';
 import { formatRelativeDate } from '../../utils/formatDate';
 import { translate } from '../../utils/i18n';
-import { DeleteChatSheet } from './DeleteChatSheet';
+import { DeleteChatModal } from './DeleteChatModal';
 
 interface ChatHistoryScreenProps {
   readonly onOpen: (conversation: Conversation) => void;
@@ -82,7 +82,7 @@ export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScre
       )}
       </Screen>
 
-      <DeleteChatSheet
+      <DeleteChatModal
         conversation={pendingDelete}
         onConfirm={() => {
           if (pendingDelete) deleteConversation(pendingDelete.id);

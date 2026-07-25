@@ -9,22 +9,19 @@ import { useAppContext } from '../../store/AppContext';
 import type { Conversation } from '../../store/ChatStore';
 import { translate } from '../../utils/i18n';
 
-interface DeleteChatSheetProps {
+interface DeleteChatModalProps {
   /** The conversation to confirm deletion for, or null when hidden. */
   readonly conversation: Conversation | null;
   readonly onConfirm: () => void;
   readonly onClose: () => void;
 }
 
-// Larger than the sheet so it starts fully offscreen.
-const SLIDE_DISTANCE = 600;
-
 /**
- * Slide-up confirmation for deleting a chat. Rendered in-tree (not RN Modal, which escapes the
- * phone frame on web) with a dimmed scrim, so an accidental long-press never deletes without a
- * clear, deliberate confirm.
+ * Centred confirmation dialog for deleting a chat. Rendered in-tree (not RN Modal, which escapes
+ * the phone frame on web) with a dimmed scrim, fading and scaling in — so a deletion is always a
+ * deliberate, focused choice.
  */
-export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChatSheetProps) {
+export function DeleteChatModal({ conversation, onConfirm, onClose }: DeleteChatModalProps) {
   const { language } = useAppContext();
   const [rendered, setRendered] = useState<Conversation | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
@@ -34,14 +31,14 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
       setRendered(conversation);
       Animated.timing(progress, {
         toValue: 1,
-        duration: 260,
+        duration: 200,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     } else {
       Animated.timing(progress, {
         toValue: 0,
-        duration: 220,
+        duration: 160,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
       }).start(({ finished }) => {
@@ -51,7 +48,7 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
   }, [conversation, progress]);
 
   if (!rendered) return null;
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_DISTANCE, 0] });
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
 
   return (
     <View style={styles.host} pointerEvents="box-none">
@@ -61,8 +58,7 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
         onPress={onClose}
         accessibilityLabel={translate(language, 'common.cancel')}
       />
-      <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-        <View style={styles.handle} />
+      <Animated.View style={[styles.card, { opacity: progress, transform: [{ scale }] }]}>
         <View style={styles.iconCircle}>
           <Trash2 size={26} color={colors.error[600]} strokeWidth={1.75} />
         </View>
@@ -92,21 +88,21 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
 }
 
 const styles = StyleSheet.create({
-  host: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.38)' },
+  host: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', padding: spacing[6] },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)' },
   outside: { ...StyleSheet.absoluteFillObject },
-  sheet: {
+  card: {
+    width: '100%',
+    maxWidth: 340,
     alignItems: 'center',
     gap: spacing[3],
     backgroundColor: colors.surface.backgroundCard,
-    borderTopLeftRadius: radius['2xl'],
-    borderTopRightRadius: radius['2xl'],
+    borderRadius: radius['2xl'],
     paddingHorizontal: spacing[5],
-    paddingTop: spacing[3],
-    paddingBottom: spacing[8],
+    paddingTop: spacing[5],
+    paddingBottom: spacing[5],
     ...shadows.xl,
   },
-  handle: { width: 40, height: 4, borderRadius: radius.full, backgroundColor: colors.grey[200] },
   iconCircle: {
     width: 56,
     height: 56,
@@ -114,10 +110,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.error[50],
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing[2],
   },
   title: { ...typography.scale.h4, color: colors.grey[900], textAlign: 'center' },
-  body: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center', maxWidth: 300 },
+  body: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing[1], marginTop: spacing[2] },
   cancel: { paddingVertical: spacing[3], alignItems: 'center' },
   cancelText: { ...typography.scale.buttonMd, color: colors.grey[500] },
