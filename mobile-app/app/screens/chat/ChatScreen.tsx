@@ -67,7 +67,10 @@ function AssistantGlyph() {
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#assistantGlyph)" />
       </Svg>
-      <Sparkles size={34} color={colors.grey[0]} strokeWidth={1.75} />
+      {/* Absolutely positioned so it paints over the gradient SVG on web too (not just native). */}
+      <View style={styles.glyphIcon}>
+        <Sparkles size={34} color={colors.grey[0]} strokeWidth={1.75} />
+      </View>
     </View>
   );
 }
@@ -238,10 +241,9 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: radius['2xl'],
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
     ...shadows.amberCard,
   },
+  glyphIcon: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   heroText: { ...typography.scale.h3, color: colors.grey[900], textAlign: 'center', maxWidth: 280 },
 
   threadScroll: { flex: 1 },
