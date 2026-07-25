@@ -7,7 +7,11 @@ import { Platform } from 'react-native';
 
 import type { ApiPaginatedResponse, ServiceResult } from '@shared/types/api.types';
 import type { Diagnosis, DiagnosisSummary } from '@shared/types/diagnosis.types';
-import type { CreateDiagnosisInput, ListDiagnosesInput } from '@shared/validation/diagnosis.validation';
+import type {
+  CreateDiagnosisInput,
+  DiagnosisOutcomeInput,
+  ListDiagnosesInput,
+} from '@shared/validation/diagnosis.validation';
 
 import { request } from './apiClient';
 import type { LocalImage } from '../components/features/ImageUploader/ImageUploader';
@@ -53,5 +57,10 @@ export const diagnosisService = {
 
   async getById(id: string): Promise<ServiceResult<Diagnosis>> {
     return request(`/diagnoses/${id}`);
+  },
+
+  /** Record the treatment outcome and/or an outcome note on a diagnosis. */
+  async addOutcome(id: string, input: DiagnosisOutcomeInput): Promise<ServiceResult<Diagnosis>> {
+    return request(`/diagnoses/${id}/outcome`, { method: 'PATCH', body: input });
   },
 };

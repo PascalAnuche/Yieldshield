@@ -6,6 +6,7 @@ import { colors, spacing, typography } from '@shared/tokens';
 import type { Diagnosis } from '@shared/types/diagnosis.types';
 
 import { DiagnosisCard } from '../../components/features/DiagnosisCard/DiagnosisCard';
+import { OutcomeTracker } from '../../components/features/OutcomeTracker/OutcomeTracker';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { SkeletonLoader } from '../../components/ui/SkeletonLoader/SkeletonLoader';
@@ -62,7 +63,20 @@ export default function DiagnosisResultScreen({ diagnosisId, onAskAi, onBack }: 
       ) : error ? (
         <Text style={styles.error}>{translateError(language, error.code)}</Text>
       ) : diagnosis ? (
-        <DiagnosisCard diagnosis={diagnosis} language={language} onAskAi={() => onAskAi(diagnosisId)} />
+        <View style={styles.stack}>
+          <DiagnosisCard diagnosis={diagnosis} language={language} onAskAi={() => onAskAi(diagnosisId)} />
+          <OutcomeTracker
+            language={language}
+            outcome={diagnosis.treatment_outcome}
+            note={diagnosis.outcome_note}
+            onSave={async (input) => {
+              const result = await diagnosisService.addOutcome(diagnosisId, input);
+              if (result.error) return false;
+              setDiagnosis(result.data);
+              return true;
+            }}
+          />
+        </View>
       ) : null}
     </Screen>
   );
@@ -70,6 +84,7 @@ export default function DiagnosisResultScreen({ diagnosisId, onAskAi, onBack }: 
 
 const styles = StyleSheet.create({
   content: { gap: spacing[4] },
+  stack: { gap: spacing[5] },
   back: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
   backText: { ...typography.scale.titleSm, color: colors.grey[500] },
   skeleton: { gap: spacing[3], alignItems: 'center' },

@@ -74,11 +74,11 @@ router.get(
   })
 );
 
-/** PATCH /api/v1/diagnoses/:id/outcome — Add outcome note. Auth: required. Tier: premium. */
+/** PATCH /api/v1/diagnoses/:id/outcome — Record the treatment outcome + note. Auth: required.
+ *  Available to all users: outcome tracking feeds back into detection quality over time (spec §7). */
 router.patch(
   '/:id/outcome',
   requireAuth,
-  requireTier(AccessTier.PREMIUM),
   generalLimiter,
   validate(diagnosisOutcomeSchema),
   asyncHandler(async (req, res) => {

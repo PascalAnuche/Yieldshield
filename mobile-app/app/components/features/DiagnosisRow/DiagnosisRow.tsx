@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DiagnosisStatus, Language } from '@shared/constants/ENUMS';
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
@@ -35,9 +35,13 @@ export function DiagnosisRow({ item, language = Language.EN, onPress }: Diagnosi
       accessibilityLabel={`${title}, ${categoryLabel}, ${statusLabel}`}
       style={styles.row}
     >
-      <View style={styles.tile}>
-        <Icon icon={meta.icon} size="md" color={colors.grey[600]} />
-      </View>
+      {item.thumbnail ? (
+        <Image source={{ uri: item.thumbnail }} style={styles.thumb} accessibilityLabel={categoryLabel} />
+      ) : (
+        <View style={styles.tile}>
+          <Icon icon={meta.icon} size="md" color={colors.grey[600]} />
+        </View>
+      )}
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -74,6 +78,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  thumb: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: colors.grey[100] },
   body: { flex: 1, minWidth: 0, gap: spacing[1] },
   title: { ...typography.scale.titleMd, color: colors.grey[900] },
   meta: { ...typography.scale.bodySm, color: colors.grey[500] },

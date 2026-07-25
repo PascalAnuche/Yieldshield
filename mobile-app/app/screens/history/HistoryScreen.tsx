@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ClipboardList } from 'lucide-react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
+import { Calendar, ChevronDown, ChevronUp, ClipboardList, ListFilter, Search } from 'lucide-react-native';
 
 import { DiagnosisCategory } from '@shared/constants/ENUMS';
-import { colors, radius, spacing, typography } from '@shared/tokens';
+import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 
 import { DiagnosisRow } from '../../components/features/DiagnosisRow/DiagnosisRow';
 import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { SkeletonLoader } from '../../components/ui/SkeletonLoader/SkeletonLoader';
 import { useDiagnoses } from '../../hooks/useDiagnoses';
@@ -19,31 +20,85 @@ interface HistoryScreenProps {
   readonly onStartDiagnosis: () => void;
 }
 
-type Filter = DiagnosisCategory | 'all';
+type CategoryFilter = DiagnosisCategory | 'all';
+type DateRange = 'all' | '7d' | '30d' | '3m';
+type OpenMenu = 'category' | 'date' | null;
+
+const DATE_RANGES: readonly DateRange[] = ['all', '7d', '30d', '3m'];
+const RANGE_DAYS: Record<DateRange, number | null> = { all: null, '7d': 7, '30d': 30, '3m': 90 };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const WEB_NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as unknown as TextStyle | null;
+
+interface Option {
+  readonly key: string;
+  readonly label: string;
+}
 
 export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScreenProps) {
   const { language } = useAppContext();
   const { items, isLoading, refresh } = useDiagnoses();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [range, setRange] = useState<DateRange>('all');
+  const [species, setSpecies] = useState('');
+  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  // Fish sits under Livestock in the UI, so the Livestock filter includes fish-categorised records.
-  const filtered = useMemo(
-    () =>
-      filter === 'all'
-        ? items
-        : items.filter(
-            (item) =>
-              item.category === filter ||
-              (filter === DiagnosisCategory.LIVESTOCK && item.category === DiagnosisCategory.FISH)
-          ),
-    [items, filter]
-  );
+  // Records arrive newest-first from the API; apply the category, date-range, and species filters.
+  const filtered = useMemo(() => {
+    const speciesQ = species.trim().toLowerCase();
+    const days = RANGE_DAYS[range];
+    const cutoff = days != null ? Date.now() - days * DAY_MS : null;
+    return items.filter((item) => {
+      const categoryOk =
+        category === 'all' ||
+        item.category === category ||
+        (category === DiagnosisCategory.LIVESTOCK && item.category === DiagnosisCategory.FISH);
+      const dateOk = cutoff == null || new Date(item.created_at).getTime() >= cutoff;
+      const speciesOk = !speciesQ || (item.species_or_variety ?? '').toLowerCase().includes(speciesQ);
+      return categoryOk && dateOk && speciesOk;
+    });
+  }, [items, category, range, species]);
 
-  const chips: readonly Filter[] = ['all', ...CATEGORIES];
+  const categoryOptions: readonly Option[] = [
+    { key: 'all', label: translate(language, 'history.filter.all') },
+    ...CATEGORIES.map((c) => ({ key: c, label: translate(language, CATEGORY_META[c].labelKey) })),
+  ];
+  const dateOptions: readonly Option[] = DATE_RANGES.map((r) => ({
+    key: r,
+    label: translate(language, `history.range.${r}`),
+  }));
+
+  const categoryLabel =
+    category === 'all'
+      ? translate(language, 'history.filter.all')
+      : translate(language, CATEGORY_META[category].labelKey);
+  const hasItems = !isLoading && items.length > 0;
+
+  // Menu overlays the content (absolute), so opening a dropdown never pushes the list down.
+  const renderMenu = (options: readonly Option[], selectedKey: string, onSelect: (key: string) => void) => (
+    <View style={styles.menu}>
+      {options.map((option, index) => {
+        const active = option.key === selectedKey;
+        return (
+          <Pressable
+            key={option.key}
+            onPress={() => onSelect(option.key)}
+            accessibilityRole="menuitem"
+            accessibilityState={{ selected: active }}
+            style={[styles.menuRow, index > 0 && styles.menuRowBorder]}
+          >
+            <Text style={[styles.menuText, active && styles.menuTextActive]} numberOfLines={1}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   return (
     <Screen contentStyle={styles.content}>
@@ -52,32 +107,67 @@ export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScree
         <Text style={styles.subtitle}>{translate(language, 'history.sub')}</Text>
       </View>
 
-      {!isLoading && items.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsScroll}
-          contentContainerStyle={styles.chips}
-        >
-          {chips.map((chip) => {
-            const isActive = filter === chip;
-            const label = chip === 'all' ? translate(language, 'history.filter.all') : translate(language, CATEGORY_META[chip].labelKey);
-            return (
+      {hasItems ? (
+        <View style={styles.filters}>
+          <View style={styles.filterRow}>
+            <View style={styles.dropdown}>
               <Pressable
-                key={chip}
-                onPress={() => setFilter(chip)}
+                onPress={() => setOpenMenu(openMenu === 'category' ? null : 'category')}
                 accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                accessibilityLabel={label}
-                style={[styles.chip, isActive ? styles.chipActive : styles.chipIdle]}
+                accessibilityState={{ expanded: openMenu === 'category' }}
+                accessibilityLabel={categoryLabel}
+                style={styles.pill}
               >
-                <Text style={[styles.chipText, isActive ? styles.chipTextActive : styles.chipTextIdle]}>
-                  {label}
+                <Icon icon={ListFilter} size="sm" color={colors.grey[600]} />
+                <Text style={styles.pillText} numberOfLines={1}>
+                  {categoryLabel}
                 </Text>
+                <Icon icon={openMenu === 'category' ? ChevronUp : ChevronDown} size="sm" color={colors.grey[500]} />
               </Pressable>
-            );
-          })}
-        </ScrollView>
+              {openMenu === 'category'
+                ? renderMenu(categoryOptions, category, (key) => {
+                    setCategory(key as CategoryFilter);
+                    setOpenMenu(null);
+                  })
+                : null}
+            </View>
+
+            <View style={styles.dropdown}>
+              <Pressable
+                onPress={() => setOpenMenu(openMenu === 'date' ? null : 'date')}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: openMenu === 'date' }}
+                accessibilityLabel={translate(language, `history.range.${range}`)}
+                style={styles.pill}
+              >
+                <Icon icon={Calendar} size="sm" color={colors.grey[600]} />
+                <Text style={styles.pillText} numberOfLines={1}>
+                  {translate(language, `history.range.${range}`)}
+                </Text>
+                <Icon icon={openMenu === 'date' ? ChevronUp : ChevronDown} size="sm" color={colors.grey[500]} />
+              </Pressable>
+              {openMenu === 'date'
+                ? renderMenu(dateOptions, range, (key) => {
+                    setRange(key as DateRange);
+                    setOpenMenu(null);
+                  })
+                : null}
+            </View>
+          </View>
+
+          <View style={styles.search}>
+            <Icon icon={Search} size="sm" color={colors.grey[400]} />
+            <TextInput
+              value={species}
+              onChangeText={setSpecies}
+              placeholder={translate(language, 'history.speciesSearch')}
+              placeholderTextColor={colors.grey[400]}
+              accessibilityLabel={translate(language, 'history.speciesSearch')}
+              style={[styles.searchInput, WEB_NO_OUTLINE]}
+              autoCapitalize="none"
+            />
+          </View>
+        </View>
       ) : null}
 
       {isLoading ? (
@@ -94,6 +184,10 @@ export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScree
           actionLabel={translate(language, 'diagnose.cta')}
           onAction={onStartDiagnosis}
         />
+      ) : filtered.length === 0 ? (
+        <View style={styles.noMatch}>
+          <Text style={styles.noMatchText}>{translate(language, 'history.noMatch')}</Text>
+        </View>
       ) : (
         <View style={styles.list}>
           {filtered.map((item) => (
@@ -112,15 +206,56 @@ const styles = StyleSheet.create({
   heading: { gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodyMd, color: colors.grey[500] },
-  // A horizontal ScrollView defaults to flexGrow:1; cap it so the filter row keeps its own height
-  // instead of stretching to fill the (flexGrow) content.
-  chipsScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: spacing[2], paddingVertical: spacing[1] },
-  chip: { paddingVertical: spacing[2], paddingHorizontal: spacing[4], borderRadius: radius.full },
-  chipActive: { backgroundColor: colors.primary[600] },
-  chipIdle: { backgroundColor: colors.surface.backgroundCard, borderWidth: 1, borderColor: colors.surface.borderDefault },
-  chipText: { ...typography.scale.buttonSm },
-  chipTextActive: { color: colors.grey[0] },
-  chipTextIdle: { color: colors.grey[500] },
+
+  // Raised above the list (a later sibling) so the absolutely-positioned menus overlay it.
+  filters: { gap: spacing[2], zIndex: 30, position: 'relative' },
+  filterRow: { flexDirection: 'row', gap: spacing[2], zIndex: 30, position: 'relative' },
+  dropdown: { flex: 1, position: 'relative' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+  },
+  pillText: { ...typography.scale.buttonSm, color: colors.grey[800], flex: 1 },
+
+  // Absolute so it floats over the list (matching the pill's width via left/right:0).
+  menu: {
+    position: 'absolute',
+    top: 46,
+    left: 0,
+    right: 0,
+    zIndex: 40,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+    paddingHorizontal: spacing[3],
+    ...shadows.lg,
+  },
+  menuRow: { paddingVertical: spacing[3], minHeight: 44, justifyContent: 'center' },
+  menuRowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.grey[100] },
+  menuText: { ...typography.scale.bodyMd, color: colors.grey[600] },
+  menuTextActive: { color: colors.primary[700], fontWeight: '600' },
+
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[100],
+  },
+  searchInput: { flex: 1, ...typography.scale.bodyMd, color: colors.grey[900], paddingVertical: spacing[1] },
+
+  noMatch: { paddingVertical: spacing[8], alignItems: 'center' },
+  noMatchText: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center' },
+
   list: { gap: spacing[3] },
 });
