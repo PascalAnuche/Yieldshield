@@ -66,10 +66,7 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
         <View style={styles.iconCircle}>
           <Trash2 size={26} color={colors.error[600]} strokeWidth={1.75} />
         </View>
-        <Text style={styles.prompt}>{translate(language, 'chat.delete.title')}</Text>
-        <Text style={styles.chatTitle} numberOfLines={2}>
-          {rendered.title}
-        </Text>
+        <Text style={styles.title}>{translate(language, 'chat.delete.title')}</Text>
         <Text style={styles.body}>{translate(language, 'chat.delete.body')}</Text>
         <View style={styles.actions}>
           <Button
@@ -119,8 +116,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing[2],
   },
-  prompt: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center' },
-  chatTitle: { ...typography.scale.h4, color: colors.grey[900], textAlign: 'center' },
+  title: { ...typography.scale.h4, color: colors.grey[900], textAlign: 'center' },
   body: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center', maxWidth: 300 },
   actions: { alignSelf: 'stretch', gap: spacing[1], marginTop: spacing[2] },
   cancel: { paddingVertical: spacing[3], alignItems: 'center' },
