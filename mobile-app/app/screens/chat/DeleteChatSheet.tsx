@@ -66,12 +66,10 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
         <View style={styles.iconCircle}>
           <Trash2 size={26} color={colors.error[600]} strokeWidth={1.75} />
         </View>
-        <Text style={styles.title}>{translate(language, 'chat.delete.title')}</Text>
-        <View style={styles.quote}>
-          <Text style={styles.quoteText} numberOfLines={2}>
-            {rendered.title}
-          </Text>
-        </View>
+        <Text style={styles.prompt}>{translate(language, 'chat.delete.title')}</Text>
+        <Text style={styles.chatTitle} numberOfLines={2}>
+          {rendered.title}
+        </Text>
         <Text style={styles.body}>{translate(language, 'chat.delete.body')}</Text>
         <View style={styles.actions}>
           <Button
@@ -79,16 +77,17 @@ export function DeleteChatSheet({ conversation, onConfirm, onClose }: DeleteChat
             onPress={onConfirm}
             variant="destructive"
             size="lg"
-            icon={Trash2}
             fullWidth
           />
-          <Button
-            label={translate(language, 'common.cancel')}
+          <Pressable
             onPress={onClose}
-            variant="ghost"
-            size="lg"
-            fullWidth
-          />
+            accessibilityRole="button"
+            accessibilityLabel={translate(language, 'common.cancel')}
+            hitSlop={8}
+            style={styles.cancel}
+          >
+            <Text style={styles.cancelText}>{translate(language, 'common.cancel')}</Text>
+          </Pressable>
         </View>
       </Animated.View>
     </View>
@@ -120,15 +119,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing[2],
   },
-  title: { ...typography.scale.h4, color: colors.grey[900], textAlign: 'center' },
-  quote: {
-    alignSelf: 'stretch',
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[3],
-    borderRadius: radius.md,
-    backgroundColor: colors.grey[100],
-  },
-  quoteText: { ...typography.scale.bodySm, color: colors.grey[600], textAlign: 'center' },
+  prompt: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center' },
+  chatTitle: { ...typography.scale.h4, color: colors.grey[900], textAlign: 'center' },
   body: { ...typography.scale.bodyMd, color: colors.grey[500], textAlign: 'center', maxWidth: 300 },
-  actions: { alignSelf: 'stretch', gap: spacing[2], marginTop: spacing[2] },
+  actions: { alignSelf: 'stretch', gap: spacing[1], marginTop: spacing[2] },
+  cancel: { paddingVertical: spacing[3], alignItems: 'center' },
+  cancelText: { ...typography.scale.buttonMd, color: colors.grey[500] },
 });
