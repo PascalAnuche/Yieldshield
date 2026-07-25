@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronLeft, MessageCircle, MessagesSquare } from 'lucide-react-native';
+import { MessageCircle, MessagesSquare, Plus } from 'lucide-react-native';
 
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 
@@ -13,29 +13,29 @@ import { translate } from '../../utils/i18n';
 
 interface ChatHistoryScreenProps {
   readonly onOpen: (conversation: Conversation) => void;
-  readonly onBack: () => void;
+  readonly onNewChat: () => void;
 }
 
-/** Lists past Ask-AI conversations (newest first). Each opens back into the chat thread. */
-export default function ChatHistoryScreen({ onOpen, onBack }: ChatHistoryScreenProps) {
+/** The Ask-AI landing: past conversations (newest first) with a button to start a new chat. */
+export default function ChatHistoryScreen({ onOpen, onNewChat }: ChatHistoryScreenProps) {
   const { language } = useAppContext();
   const { conversations } = useChatStore();
 
   return (
     <Screen contentStyle={styles.content}>
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={translate(language, 'common.back')}
-        style={styles.back}
-      >
-        <Icon icon={ChevronLeft} size="sm" color={colors.grey[700]} />
-        <Text style={styles.backText}>{translate(language, 'common.back')}</Text>
-      </Pressable>
-
-      <View style={styles.heading}>
-        <Text style={styles.title}>{translate(language, 'chatHistory.title')}</Text>
-        <Text style={styles.subtitle}>{translate(language, 'chatHistory.sub')}</Text>
+      <View style={styles.topBar}>
+        <View style={styles.headingText}>
+          <Text style={styles.title}>{translate(language, 'chat.title')}</Text>
+          <Text style={styles.subtitle}>{translate(language, 'chatHistory.sub')}</Text>
+        </View>
+        <Pressable
+          onPress={onNewChat}
+          accessibilityRole="button"
+          accessibilityLabel={translate(language, 'chat.newChat')}
+          style={styles.newButton}
+        >
+          <Icon icon={Plus} size="md" color={colors.grey[0]} />
+        </Pressable>
       </View>
 
       {conversations.length === 0 ? (
@@ -43,8 +43,8 @@ export default function ChatHistoryScreen({ onOpen, onBack }: ChatHistoryScreenP
           icon={MessagesSquare}
           headline={translate(language, 'chatHistory.empty.headline')}
           body={translate(language, 'chatHistory.empty.body')}
-          actionLabel={translate(language, 'common.back')}
-          onAction={onBack}
+          actionLabel={translate(language, 'chat.newChat')}
+          onAction={onNewChat}
         />
       ) : (
         <View style={styles.list}>
@@ -82,11 +82,19 @@ export default function ChatHistoryScreen({ onOpen, onBack }: ChatHistoryScreenP
 
 const styles = StyleSheet.create({
   content: { gap: spacing[4] },
-  back: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], alignSelf: 'flex-start' },
-  backText: { ...typography.scale.titleSm, color: colors.grey[700] },
-  heading: { gap: spacing[1] },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
+  headingText: { flex: 1, gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
   subtitle: { ...typography.scale.bodyMd, color: colors.grey[500] },
+  newButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary[600],
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.amberCard,
+  },
 
   list: { gap: spacing[3] },
   row: {

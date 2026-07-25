@@ -12,7 +12,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import {
-  History,
+  ChevronLeft,
   Leaf,
   Send,
   ShieldCheck,
@@ -34,8 +34,9 @@ import { useAppContext } from '../../store/AppContext';
 import { translate, translateError } from '../../utils/i18n';
 
 interface ChatScreenProps {
+  readonly conversationId: string;
   readonly diagnosisId?: string;
-  readonly onOpenHistory: () => void;
+  readonly onBack: () => void;
 }
 
 // react-native-web draws a default focus outline *inside* the field; we show focus on the pill's
@@ -71,9 +72,9 @@ function AssistantGlyph() {
   );
 }
 
-export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenProps) {
+export default function ChatScreen({ conversationId, diagnosisId, onBack }: ChatScreenProps) {
   const { language } = useAppContext();
-  const { turns, isSending, error, send } = useChat(diagnosisId);
+  const { turns, isSending, error, send } = useChat(conversationId, diagnosisId ?? null);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   // iOS doesn't resize the app for the keyboard, so lift the composer by the keyboard height —
@@ -125,30 +126,31 @@ export default function ChatScreen({ diagnosisId, onOpenHistory }: ChatScreenPro
   return (
     <Screen scroll={false} contentStyle={styles.content}>
       <View style={[styles.flex, { paddingBottom: lift }]}>
-        {/* Minimal top bar — assistant name on the left, history on the right. */}
+        {/* Top bar — back to the chat list, assistant name. */}
         <View style={styles.topBar}>
-          <Text style={styles.topTitle}>{translate(language, 'chat.title')}</Text>
           <Pressable
-            onPress={onOpenHistory}
+            onPress={onBack}
             accessibilityRole="button"
-            accessibilityLabel={translate(language, 'chatHistory.title')}
-            style={styles.historyButton}
+            accessibilityLabel={translate(language, 'common.back')}
+            style={styles.iconButton}
           >
-            <Icon icon={History} size="sm" color={colors.grey[700]} />
+            <Icon icon={ChevronLeft} size="sm" color={colors.grey[700]} />
           </Pressable>
+          <Text style={styles.topTitle}>{translate(language, 'chat.title')}</Text>
         </View>
 
         {isEmpty ? (
-          <View style={styles.hero}>
+          <Pressable style={styles.hero} onPress={() => Keyboard.dismiss()} accessible={false}>
             <AssistantGlyph />
             <Text style={styles.heroText}>{translate(language, 'chat.hero')}</Text>
-          </View>
+          </Pressable>
         ) : (
           <ScrollView
             style={styles.threadScroll}
             contentContainerStyle={styles.thread}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
             <ChatBubble role="assistant" message={translate(language, 'chat.welcome')} />
             {turns.map((turn) => (
@@ -218,9 +220,9 @@ const styles = StyleSheet.create({
   content: { flex: 1, paddingBottom: spacing[3] },
   flex: { flex: 1, gap: spacing[3] },
 
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   topTitle: { ...typography.scale.titleMd, color: colors.grey[900] },
-  historyButton: {
+  iconButton: {
     width: 40,
     height: 40,
     borderRadius: radius.full,

@@ -43,6 +43,8 @@ export function RootNavigator() {
   const [tab, setTab] = useState<TabRoute>(TabRoute.HOME);
   const [stack, setStack] = useState<StackRoute>(StackRoute.TABS);
   const [diagnosisId, setDiagnosisId] = useState<string | null>(null);
+  // The chat conversation being viewed (its own id; a diagnosis thread uses the diagnosis id).
+  const [chatConversation, setChatConversation] = useState<{ id: string; diagnosisId: string | null } | null>(null);
 
   // Diagnosis draft — lives here so it survives the trip between the form and the scanner.
   const [formCategory, setFormCategory] = useState<DiagnosisCategory | null>(null);
@@ -67,6 +69,7 @@ export function RootNavigator() {
       setTab(TabRoute.HOME);
       setStack(StackRoute.TABS);
       setDiagnosisId(null);
+      setChatConversation(null);
       setFormCategory(null);
     }
   }, [isAuthenticated]);
@@ -126,16 +129,27 @@ export function RootNavigator() {
     setTab(next);
   }, []);
 
-  const openChatFor = useCallback((id: string) => {
-    setDiagnosisId(id);
-    setStack(StackRoute.TABS);
+  const startNewChat = useCallback(() => {
+    setChatConversation({ id: `chat-${Date.now()}`, diagnosisId: null });
+    setStack(StackRoute.CHAT_THREAD);
     setTab(TabRoute.CHAT);
   }, []);
 
-  const openChatHistory = useCallback(() => setStack(StackRoute.CHAT_HISTORY), []);
+  const openConversation = useCallback((conversation: Conversation) => {
+    setChatConversation({ id: conversation.id, diagnosisId: conversation.diagnosisId });
+    setStack(StackRoute.CHAT_THREAD);
+    setTab(TabRoute.CHAT);
+  }, []);
 
-  const reopenConversation = useCallback((conversation: Conversation) => {
-    setDiagnosisId(conversation.diagnosisId);
+  /** Open the chat thread about a specific diagnosis (keyed by the diagnosis id). */
+  const openChatFor = useCallback((id: string) => {
+    setChatConversation({ id, diagnosisId: id });
+    setStack(StackRoute.CHAT_THREAD);
+    setTab(TabRoute.CHAT);
+  }, []);
+
+  /** Back from a chat thread returns to the Ask-AI list. */
+  const chatBack = useCallback(() => {
     setStack(StackRoute.TABS);
     setTab(TabRoute.CHAT);
   }, []);
@@ -164,7 +178,7 @@ export function RootNavigator() {
       case TabRoute.HISTORY:
         return <HistoryScreen onOpen={openResult} onStartDiagnosis={() => startDiagnosis()} />;
       case TabRoute.CHAT:
-        return <ChatScreen diagnosisId={diagnosisId ?? undefined} onOpenHistory={openChatHistory} />;
+        return <ChatHistoryScreen onOpen={openConversation} onNewChat={startNewChat} />;
       case TabRoute.SETTINGS:
         return <SettingsScreen onOpenProfile={openProfile} onOpenAlerts={openAlerts} />;
     }
@@ -212,8 +226,14 @@ export function RootNavigator() {
     if (stack === StackRoute.PROFILE) {
       return <ProfileScreen onUpgrade={() => undefined} onBack={backToTabs} />;
     }
-    if (stack === StackRoute.CHAT_HISTORY) {
-      return <ChatHistoryScreen onOpen={reopenConversation} onBack={() => goToTab(TabRoute.CHAT)} />;
+    if (stack === StackRoute.CHAT_THREAD && chatConversation !== null) {
+      return (
+        <ChatScreen
+          conversationId={chatConversation.id}
+          diagnosisId={chatConversation.diagnosisId ?? undefined}
+          onBack={chatBack}
+        />
+      );
     }
     return renderTab();
   };

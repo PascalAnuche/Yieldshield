@@ -133,6 +133,7 @@ const en: Dictionary = {
   'chat.suggest.treatment': 'Recommend a treatment',
   'chat.suggest.feeding': 'Feeding & care tips',
   'chat.suggest.outbreak': 'Any outbreaks nearby?',
+  'chat.newChat': 'New chat',
 
   // Profile
   'profile.title': 'Profile',
@@ -328,6 +329,7 @@ const ha: Dictionary = {
   'chat.suggest.treatment': 'Ba da shawarar magani',
   'chat.suggest.feeding': 'Shawarwarin ciyarwa & kulawa',
   'chat.suggest.outbreak': 'Akwai annoba kusa?',
+  'chat.newChat': 'Sabuwar hira',
 
   'profile.title': 'Bayani',
   'profile.role': 'Matsayi',
@@ -513,6 +515,7 @@ const yo: Dictionary = {
   'chat.suggest.treatment': 'Dábàá ìtọ́jú',
   'chat.suggest.feeding': 'Ìmọ̀ràn ìfunni & ìtọ́jú',
   'chat.suggest.outbreak': 'Ǹjẹ́ àjàkálẹ̀ wà nítòsí?',
+  'chat.newChat': 'Ìjíròrò tuntun',
 
   'profile.title': 'Àkọọ́lẹ̀',
   'profile.role': 'Ipò',
@@ -699,6 +702,7 @@ const ig: Dictionary = {
   'chat.suggest.treatment': 'Tụọ aro ọgwụgwọ',
   'chat.suggest.feeding': 'Ndụmọdụ nri & nlekọta',
   'chat.suggest.outbreak': 'Enwere ntiwa dị nso?',
+  'chat.newChat': 'Mkparịta ụka ọhụrụ',
 
   'profile.title': 'Profaịlụ',
   'profile.role': 'Ọrụ',
