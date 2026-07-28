@@ -52,16 +52,20 @@ export function DiagnosisCard({ diagnosis, language = Language.EN, onAskAi }: Di
 
   return (
     <View style={styles.container}>
-      {/* Confidence ring + identity */}
+      {/* Result summary — the confidence ring takes the band colour, not the brand colour. */}
       <View style={styles.hero}>
-        <ConfidenceRing score={score} language={language} />
-        <Text style={styles.name}>{top.name}</Text>
-        <Text style={styles.subline}>
-          {top.local_name ? `${top.local_name} · ` : ''}
-          {categoryLabel}
-        </Text>
-        <View style={[styles.bandBadge, { backgroundColor: BAND_COLOR[band] }]}>
-          <Text style={styles.bandText}>{translate(language, BAND_KEY[band])}</Text>
+        <ConfidenceRing score={score} language={language} size={132} color={BAND_COLOR[band]} />
+        <View style={styles.heroCopy}>
+          <Text style={styles.name}>{top.name}</Text>
+          <Text style={styles.subline}>
+            {top.local_name ? `${top.local_name} · ` : ''}
+            {categoryLabel}
+          </Text>
+        </View>
+        <View style={[styles.bandBadge, { borderColor: BAND_COLOR[band] }]}>
+          <Text style={[styles.bandText, { color: BAND_COLOR[band] }]}>
+            {translate(language, BAND_KEY[band])}
+          </Text>
         </View>
         <Text style={styles.blurb}>{top.description}</Text>
       </View>
@@ -121,7 +125,7 @@ export function DiagnosisCard({ diagnosis, language = Language.EN, onAskAi }: Di
       {preventions.length > 0 ? (
         <View style={styles.prevent}>
           <View style={styles.preventIcon}>
-            <Icon icon={ShieldCheck} size="sm" color={colors.primary[600]} />
+            <Icon icon={ShieldCheck} size="sm" color={colors.success[700]} />
           </View>
           <View style={styles.preventBody}>
             <Text style={styles.preventTitle}>{translate(language, 'result.prevention')}</Text>
@@ -150,12 +154,26 @@ export function DiagnosisCard({ diagnosis, language = Language.EN, onAskAi }: Di
 
 const styles = StyleSheet.create({
   container: { gap: spacing[5] },
-  hero: { alignItems: 'center', gap: spacing[2] },
-  name: { ...typography.scale.h3, color: colors.grey[900], textAlign: 'center', marginTop: spacing[2] },
+  hero: {
+    alignItems: 'center',
+    gap: spacing[3],
+    padding: spacing[5],
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+  },
+  heroCopy: { alignItems: 'center', gap: spacing[1] },
+  name: { ...typography.scale.h3, color: colors.grey[900], textAlign: 'center' },
   subline: { ...typography.scale.bodyMd, color: colors.grey[500] },
-  bandBadge: { paddingVertical: spacing[1], paddingHorizontal: spacing[3], borderRadius: radius.full },
-  bandText: { ...typography.scale.tagSm, color: colors.grey[0] },
-  blurb: { ...typography.scale.bodyMd, color: colors.grey[700], textAlign: 'center', marginTop: spacing[1] },
+  bandBadge: {
+    paddingVertical: spacing[1],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  bandText: { ...typography.scale.tagSm },
+  blurb: { ...typography.scale.bodyMd, color: colors.grey[600], textAlign: 'center' },
 
   note: {
     padding: spacing[3],
@@ -189,22 +207,24 @@ const styles = StyleSheet.create({
   steps: { gap: spacing[2] },
   stepRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing[3],
-    padding: spacing[3],
+    padding: spacing[4],
     borderRadius: radius.lg,
-    backgroundColor: colors.primary[100],
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
   },
   stepNum: {
-    width: 30,
-    height: 30,
+    width: 26,
+    height: 26,
     borderRadius: radius.full,
-    backgroundColor: colors.primary[600],
+    backgroundColor: colors.grey[900],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumText: { ...typography.scale.titleSm, color: colors.grey[0] },
-  stepText: { ...typography.scale.bodyMd, color: colors.grey[800], flex: 1, fontWeight: '600' },
+  stepNumText: { ...typography.scale.tagSm, color: colors.grey[0] },
+  stepText: { ...typography.scale.bodyMd, color: colors.grey[700], flex: 1 },
 
   prevent: {
     flexDirection: 'row',
@@ -212,14 +232,14 @@ const styles = StyleSheet.create({
     padding: spacing[4],
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.surface.borderStrong,
+    borderColor: colors.success[200],
+    backgroundColor: colors.success[50],
   },
   preventIcon: {
     width: 34,
     height: 34,
     borderRadius: radius.lg,
-    backgroundColor: colors.primary[100],
+    backgroundColor: colors.grey[0],
     alignItems: 'center',
     justifyContent: 'center',
   },

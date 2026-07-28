@@ -11,6 +11,8 @@ interface ConfidenceRingProps {
   readonly score: number;
   readonly language?: Language;
   readonly size?: number;
+  /** Ring/percentage colour — defaults to the confidence band colour supplied by the caller. */
+  readonly color?: string;
 }
 
 const STROKE = 12;
@@ -19,7 +21,12 @@ const R = 52;
 
 /** Circular confidence gauge. The percentage sits in the centre and is always paired with the
  *  "confidence" label — meaning is never carried by the ring alone (accessibility.md). */
-export function ConfidenceRing({ score, language = Language.EN, size = 150 }: ConfidenceRingProps) {
+export function ConfidenceRing({
+  score,
+  language = Language.EN,
+  size = 150,
+  color = colors.grey[900],
+}: ConfidenceRingProps) {
   const clamped = Math.max(0, Math.min(1, score));
   const percent = Math.round(clamped * 100);
   const circumference = 2 * Math.PI * R;
@@ -35,7 +42,7 @@ export function ConfidenceRing({ score, language = Language.EN, size = 150 }: Co
           cy={center}
           r={R}
           fill="none"
-          stroke={colors.primary[600]}
+          stroke={color}
           strokeWidth={STROKE}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -44,7 +51,7 @@ export function ConfidenceRing({ score, language = Language.EN, size = 150 }: Co
         />
       </Svg>
       <View style={styles.center} pointerEvents="none">
-        <Text style={styles.percent}>{percent}%</Text>
+        <Text style={[styles.percent, { color }]}>{percent}%</Text>
         <Text style={styles.label}>{translate(language, 'result.confidence')}</Text>
       </View>
     </View>
@@ -54,6 +61,6 @@ export function ConfidenceRing({ score, language = Language.EN, size = 150 }: Co
 const styles = StyleSheet.create({
   container: { alignItems: 'center', justifyContent: 'center' },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  percent: { ...typography.scale.h2, color: colors.primary[700] },
+  percent: { ...typography.scale.h2 },
   label: { ...typography.scale.tagSm, color: colors.grey[500] },
 });
