@@ -50,7 +50,7 @@ export default function DiagnosisResultScreen({ diagnosisId, onAskAi, onBack }: 
         style={styles.back}
       >
         <Icon icon={ChevronLeft} size="sm" color={colors.grey[500]} />
-        <Text style={styles.backText}>{translate(language, 'result.title')}</Text>
+        <Text style={styles.backText}>{translate(language, 'common.back')}</Text>
       </Pressable>
 
       {isLoading ? (

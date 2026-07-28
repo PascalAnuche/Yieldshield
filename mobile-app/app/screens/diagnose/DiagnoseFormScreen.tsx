@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronUp, ImagePlus } from 'lucide-react-native';
+import { Camera, Check, ChevronLeft, ImagePlus } from 'lucide-react-native';
 
 import { DiagnosisCategory } from '@shared/constants/ENUMS';
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
@@ -52,10 +52,7 @@ export default function DiagnoseFormScreen({
   onBack,
 }: DiagnoseFormScreenProps) {
   const { language } = useAppContext();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-
   const canScan = category !== null;
-  const selectedMeta = category ? CATEGORY_META[category] : null;
 
   const upload = useCallback(async () => {
     if (!canScan) return;
@@ -84,87 +81,72 @@ export default function DiagnoseFormScreen({
         accessibilityRole="button"
         accessibilityLabel={translate(language, 'common.back')}
         style={styles.back}
+        hitSlop={8}
       >
         <Icon icon={ChevronLeft} size="sm" color={colors.grey[700]} />
         <Text style={styles.backText}>{translate(language, 'common.back')}</Text>
       </Pressable>
 
-      <View style={styles.heading}>
+      <View style={styles.header}>
         <Text style={styles.title}>{translate(language, 'diagnose.title')}</Text>
         <Text style={styles.subtitle}>{translate(language, 'diagnose.scanHint')}</Text>
       </View>
 
-      {/* Category dropdown */}
-      <View style={styles.field}>
-        <Text style={styles.label}>{translate(language, 'diagnose.pickCategory')}</Text>
-        <Pressable
-          onPress={() => setDropdownOpen((open) => !open)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: dropdownOpen }}
-          accessibilityLabel={translate(language, 'diagnose.pickCategory')}
-          style={[styles.select, dropdownOpen && styles.selectOpen]}
-        >
-          {selectedMeta ? (
-            <>
-              <View style={styles.selectIcon}>
-                <Icon icon={selectedMeta.icon} size="sm" color={colors.grey[600]} />
-              </View>
-              <Text style={styles.selectValue}>{translate(language, selectedMeta.labelKey)}</Text>
-            </>
-          ) : (
-            <Text style={styles.selectPlaceholder}>{translate(language, 'diagnose.pickCategorySub')}</Text>
-          )}
-          <Icon icon={dropdownOpen ? ChevronUp : ChevronDown} size="sm" color={colors.grey[500]} />
-        </Pressable>
-
-        {dropdownOpen ? (
-          <View style={styles.menu} accessibilityRole="radiogroup">
-            {CATEGORIES.map((option, index) => {
-              const meta = CATEGORY_META[option];
-              const isSelected = option === category;
-              return (
-                <Pressable
-                  key={option}
-                  onPress={() => {
-                    onCategoryChange(option);
-                    setDropdownOpen(false);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={translate(language, meta.labelKey)}
-                  style={[styles.menuRow, index > 0 && styles.menuRowBorder]}
-                >
-                  <View style={styles.selectIcon}>
-                    <Icon icon={meta.icon} size="sm" color={colors.grey[600]} />
+      {/* Category — neutral selection so the only brand accent on the page is the scan action. */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>{translate(language, 'diagnose.pickCategory')}</Text>
+        <View style={styles.grid} accessibilityRole="radiogroup">
+          {CATEGORIES.map((option) => {
+            const meta = CATEGORY_META[option];
+            const selected = option === category;
+            return (
+              <Pressable
+                key={option}
+                onPress={() => onCategoryChange(option)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={translate(language, meta.labelKey)}
+                style={[styles.card, selected && styles.cardSelected]}
+              >
+                <View style={[styles.cardIcon, selected && styles.cardIconSelected]}>
+                  <Icon icon={meta.icon} size="md" color={selected ? colors.grey[0] : colors.grey[600]} />
+                </View>
+                <View style={styles.cardCopy}>
+                  <Text style={styles.cardLabel}>{translate(language, meta.labelKey)}</Text>
+                  <Text style={styles.cardExamples} numberOfLines={1}>
+                    {translate(language, meta.examplesKey)}
+                  </Text>
+                </View>
+                {selected ? (
+                  <View style={styles.checkBadge}>
+                    <Icon icon={Check} size="xs" color={colors.grey[0]} />
                   </View>
-                  <View style={styles.menuCopy}>
-                    <Text style={styles.menuLabel}>{translate(language, meta.labelKey)}</Text>
-                    <Text style={styles.menuHint} numberOfLines={1}>
-                      {translate(language, meta.examplesKey)}
-                    </Text>
-                  </View>
-                  {isSelected ? <Icon icon={Check} size="sm" color={colors.primary[600]} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      {/* Optional context — known before the scan, so it feeds the diagnosis */}
-      <Input
-        label={translate(language, 'diagnose.speciesLabel')}
-        value={species}
-        onChangeText={onSpeciesChange}
-        placeholder={translate(language, 'diagnose.speciesPlaceholder')}
-      />
-      <Input
-        label={translate(language, 'diagnose.symptomsLabel')}
-        value={symptoms}
-        onChangeText={onSymptomsChange}
-        placeholder={translate(language, 'diagnose.symptomsPlaceholder')}
-        multiline
-      />
+      {/* Optional context — known before the scan, so it feeds the diagnosis. */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>{translate(language, 'diagnose.details')}</Text>
+        <View style={styles.detailsCard}>
+          <Input
+            label={translate(language, 'diagnose.speciesLabel')}
+            value={species}
+            onChangeText={onSpeciesChange}
+            placeholder={translate(language, 'diagnose.speciesPlaceholder')}
+          />
+          <Input
+            label={translate(language, 'diagnose.symptomsLabel')}
+            value={symptoms}
+            onChangeText={onSymptomsChange}
+            placeholder={translate(language, 'diagnose.symptomsPlaceholder')}
+            multiline
+          />
+        </View>
+      </View>
 
       {/* Scan tips */}
       <View style={styles.tips}>
@@ -181,84 +163,97 @@ export default function DiagnoseFormScreen({
         </Text>
       ) : null}
 
-      {/* Actions: scan (auto-diagnoses on capture) or upload (auto-diagnoses on pick) */}
-      <Pressable
-        onPress={onScan}
-        accessibilityRole="button"
-        accessibilityLabel={translate(language, 'diagnose.scan')}
-        accessibilityState={{ disabled: !canScan }}
-        disabled={!canScan}
-        style={[styles.scanCta, !canScan && styles.scanCtaDisabled]}
-      >
-        <Icon icon={Camera} size="md" color={colors.grey[0]} />
-        <Text style={styles.scanCtaText}>{translate(language, 'diagnose.scan')}</Text>
-      </Pressable>
-      <Pressable
-        onPress={upload}
-        accessibilityRole="button"
-        accessibilityLabel={translate(language, 'capture.upload')}
-        accessibilityState={{ disabled: !canScan }}
-        disabled={!canScan}
-        style={[styles.uploadCta, !canScan && styles.uploadCtaDisabled]}
-      >
-        <Icon icon={ImagePlus} size="sm" color={canScan ? colors.grey[700] : colors.grey[400]} />
-        <Text style={[styles.uploadCtaText, !canScan && styles.uploadCtaTextDisabled]}>
-          {translate(language, 'capture.upload')}
-        </Text>
-      </Pressable>
-      {!canScan ? <Text style={styles.gateHint}>{translate(language, 'diagnose.gateHint')}</Text> : null}
+      {/* Actions — the scan CTA is the single brand-coloured element on the page. */}
+      <View style={styles.actions}>
+        <Pressable
+          onPress={onScan}
+          accessibilityRole="button"
+          accessibilityLabel={translate(language, 'diagnose.scan')}
+          accessibilityState={{ disabled: !canScan }}
+          disabled={!canScan}
+          style={[styles.scanCta, !canScan && styles.scanCtaDisabled]}
+        >
+          <Icon icon={Camera} size="md" color={colors.grey[0]} />
+          <Text style={styles.scanCtaText}>{translate(language, 'diagnose.scan')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={upload}
+          accessibilityRole="button"
+          accessibilityLabel={translate(language, 'capture.upload')}
+          accessibilityState={{ disabled: !canScan }}
+          disabled={!canScan}
+          style={[styles.uploadCta, !canScan && styles.uploadCtaDisabled]}
+        >
+          <Icon icon={ImagePlus} size="sm" color={canScan ? colors.grey[700] : colors.grey[400]} />
+          <Text style={[styles.uploadCtaText, !canScan && styles.uploadCtaTextDisabled]}>
+            {translate(language, 'capture.upload')}
+          </Text>
+        </Pressable>
+        {!canScan ? <Text style={styles.gateHint}>{translate(language, 'diagnose.gateHint')}</Text> : null}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing[4] },
+  content: { gap: spacing[5], paddingBottom: spacing[4] },
+
   back: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], alignSelf: 'flex-start' },
   backText: { ...typography.scale.titleSm, color: colors.grey[700] },
-  heading: { gap: spacing[1] },
+
+  header: { gap: spacing[1] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
-  subtitle: { ...typography.scale.bodyMd, color: colors.grey[500] },
+  subtitle: { ...typography.scale.bodyMd, color: colors.grey[500], maxWidth: 320 },
 
-  field: { gap: spacing[2] },
-  label: { ...typography.scale.label, color: colors.grey[700] },
+  section: { gap: spacing[3] },
+  sectionLabel: { ...typography.scale.tagMd, color: colors.grey[500] },
 
-  select: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
+  card: {
+    flexBasis: '47%',
+    flexGrow: 1,
     gap: spacing[3],
-    minHeight: 52,
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[2],
-    borderRadius: radius.lg,
+    padding: spacing[4],
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.grey[200],
+    borderColor: colors.surface.borderDefault,
     backgroundColor: colors.surface.backgroundCard,
+    ...shadows.xs,
   },
-  selectOpen: { borderColor: colors.grey[300] },
-  selectIcon: {
-    width: 32,
-    height: 32,
+  // Neutral (not brand) selection — dark border + filled icon + dark check.
+  cardSelected: { borderColor: colors.grey[900], borderWidth: 1.5, backgroundColor: colors.grey[50] },
+  cardIcon: {
+    width: 44,
+    height: 44,
     borderRadius: radius.full,
     backgroundColor: colors.grey[100],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selectValue: { ...typography.scale.bodyLg, color: colors.grey[900], flex: 1 },
-  selectPlaceholder: { ...typography.scale.bodyLg, color: colors.grey[400], flex: 1 },
-
-  menu: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.grey[200],
-    backgroundColor: colors.surface.backgroundCard,
-    paddingHorizontal: spacing[4],
-    ...shadows.md,
+  cardIconSelected: { backgroundColor: colors.grey[900] },
+  cardCopy: { gap: 2 },
+  cardLabel: { ...typography.scale.titleMd, color: colors.grey[900] },
+  cardExamples: { ...typography.scale.caption, color: colors.grey[500] },
+  checkBadge: {
+    position: 'absolute',
+    top: spacing[3],
+    right: spacing[3],
+    width: 22,
+    height: 22,
+    borderRadius: radius.full,
+    backgroundColor: colors.grey[900],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[3], minHeight: 56 },
-  menuRowBorder: { borderTopWidth: 1, borderTopColor: colors.surface.borderDefault },
-  menuCopy: { flex: 1, minWidth: 0, gap: 1 },
-  menuLabel: { ...typography.scale.titleSm, color: colors.grey[900] },
-  menuHint: { ...typography.scale.caption, color: colors.grey[500] },
+
+  detailsCard: {
+    gap: spacing[4],
+    padding: spacing[4],
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.borderDefault,
+    backgroundColor: colors.surface.backgroundCard,
+  },
 
   tips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   tip: {
@@ -269,6 +264,7 @@ const styles = StyleSheet.create({
   },
   tipText: { ...typography.scale.tagSm, color: colors.grey[600] },
 
+  actions: { gap: spacing[3] },
   scanCta: {
     flexDirection: 'row',
     alignItems: 'center',
