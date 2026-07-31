@@ -24,6 +24,49 @@ ANTHROPIC_API_KEY=sk-ant-...   # only the selected provider's key is needed
 `AI_PROVIDER=dev` (the default) runs the built-in analyzer so the app works offline with no key and
 no spend. Both diagnosis and chat follow this setting.
 
+After editing `.env`, restart the API — env vars are read at startup.
+
+## What you can and can't test without a key
+
+The `dev` analyzer returns a realistic-looking diagnosis, but it **never looks at the photo** — it
+derives a canned result from the category. So without a key you can verify every part of the system
+*except the part that matters most*:
+
+| Testable on `dev` | Needs a real key |
+|---|---|
+| Upload, storage, and the whole diagnosis flow | Whether the diagnosis is *correct* |
+| Result screen, alternatives, outcome tracking | Confidence that reflects real uncertainty |
+| Chat send/receive, history, follow-up turns | Chat answers that are actually about your crop |
+| Localisation, offline behaviour, error states | The benchmark (it needs real model output) |
+
+## Testing cheaply
+
+**Free — Google AI Studio.** `aistudio.google.com` issues a key with no credit card, and the Flash
+models have a free tier (rate-limited, roughly a few requests per minute). Enough to try real
+diagnoses and run a small benchmark:
+
+```bash
+AI_PROVIDER=google
+GOOGLE_API_KEY=...
+AI_MODEL=gemini-3.6-flash    # confirm the current free-tier model ID in AI Studio
+```
+
+Google changes free-tier quotas and the eligible model list without notice, and **turning on billing
+for that Google Cloud project removes the free tier** — so keep the test project unbilled.
+
+**A few dollars — Anthropic or OpenAI.** Both need prepaid credit (usually a $5 minimum), which goes
+a long way here. One diagnosis is roughly 3,200 input + 800 output tokens:
+
+| Model | Per diagnosis | 30-photo benchmark |
+|---|---|---|
+| `claude-opus-5` | ~$0.036 | ~$1.10 |
+| `claude-haiku-4-5` | ~$0.007 | ~$0.21 |
+| `gpt-5.6-terra` | ~$0.020 | ~$0.60 |
+
+So benchmarking all three providers on 30 photos costs about **$2**, and a minimum top-up covers far
+more testing than you'll need to pick a model. Cost only becomes a real design question at
+production volume — and by then the benchmark tells you which cheaper model you can safely use.
+
 ## Benchmarking on your own photos
 
 Pricing tables don't tell you which model reads a cassava leaf correctly. This does.
