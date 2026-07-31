@@ -223,7 +223,13 @@ export function RootNavigator() {
       case TabRoute.CHAT:
         return <ChatHistoryScreen onOpen={openConversation} onNewChat={startNewChat} />;
       case TabRoute.SETTINGS:
-        return <SettingsScreen onOpenProfile={openProfile} onOpenNotifications={openNotifications} />;
+        return (
+          <SettingsScreen
+            onOpenProfile={openProfile}
+            onOpenNotifications={openNotifications}
+            onOpenReminders={openReminders}
+          />
+        );
     }
   };
 

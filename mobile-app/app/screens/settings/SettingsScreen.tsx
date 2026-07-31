@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Bell,
+  CalendarClock,
   ChevronRight,
   FileText,
   Languages,
@@ -19,6 +20,7 @@ import { LegalModal, type LegalDoc } from '../auth/LegalModal';
 import { LanguageSheet } from './LanguageSheet';
 import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
+import { useReminders } from '../../hooks/useReminders';
 import { useAppContext } from '../../store/AppContext';
 import { translate } from '../../utils/i18n';
 import type { Language } from '@shared/constants/ENUMS';
@@ -26,6 +28,7 @@ import type { Language } from '@shared/constants/ENUMS';
 interface SettingsScreenProps {
   readonly onOpenProfile: () => void;
   readonly onOpenNotifications: () => void;
+  readonly onOpenReminders: () => void;
 }
 
 const LANGUAGE_LABEL: Record<string, string> = {
@@ -63,12 +66,22 @@ function SettingsRow({ icon, label, value, onPress }: RowProps) {
 
 /** Settings tab: account shortcuts, preferences, legal, and sign out. Neutral throughout —
  *  brand color is reserved for primary actions elsewhere in the app. */
-export default function SettingsScreen({ onOpenProfile, onOpenNotifications }: SettingsScreenProps) {
+export default function SettingsScreen({
+  onOpenProfile,
+  onOpenNotifications,
+  onOpenReminders,
+}: SettingsScreenProps) {
   const { user, language } = useAppContext();
   const { signOut } = useAuth();
   const { changeLanguage } = useProfile();
+  const { items: reminders, refresh: refreshReminders } = useReminders();
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [languageOpen, setLanguageOpen] = useState(false);
+
+  // The count makes the row informative rather than just another link.
+  useEffect(() => {
+    void refreshReminders();
+  }, [refreshReminders]);
 
   const name = user?.name ?? 'Guest';
   const initial = name.charAt(0).toUpperCase();
@@ -110,6 +123,17 @@ export default function SettingsScreen({ onOpenProfile, onOpenNotifications }: S
           <SettingsRow icon={Languages} label={translate(language, 'profile.language')} value={LANGUAGE_LABEL[language] ?? 'English'} onPress={() => setLanguageOpen(true)} />
           <View style={styles.divider} />
           <SettingsRow icon={Bell} label={translate(language, 'settings.notifications')} onPress={onOpenNotifications} />
+          <View style={styles.divider} />
+          <SettingsRow
+            icon={CalendarClock}
+            label={translate(language, 'reminders.title')}
+            value={
+              reminders.length > 0
+                ? translate(language, 'reminders.activeCount', { count: String(reminders.length) })
+                : undefined
+            }
+            onPress={onOpenReminders}
+          />
         </View>
 
         {/* Legal */}
