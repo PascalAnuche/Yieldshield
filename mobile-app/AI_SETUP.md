@@ -67,6 +67,47 @@ So benchmarking all three providers on 30 photos costs about **$2**, and a minim
 more testing than you'll need to pick a model. Cost only becomes a real design question at
 production volume — and by then the benchmark tells you which cheaper model you can safely use.
 
+## Cost at scale
+
+Images dominate the bill. A photo costs roughly `width × height / 750` tokens, so one 1568px photo
+is ~2,500 tokens — more than the entire prompt. The app allows **5 images per diagnosis**, so a
+user who uploads five photos costs about three times one who uploads two.
+
+Working assumptions below: **2 images per diagnosis** (~5,900 input, ~800 output tokens) and
+**15 chat messages per user per month** (~2,450 input, ~400 output, since chat replays 10 turns of
+history).
+
+**100 users × 10 diagnoses/month = 1,000 diagnoses + 1,500 chat messages:**
+
+| Model | Diagnoses | Chat | **Total/month** |
+|---|---|---|---|
+| `claude-opus-5` | $49 | $33 | **~$82** |
+| `gpt-5.6-terra` | $27 | $18 | **~$45** |
+| `gemini-3.1-pro` | $22 | $14 | **~$36** |
+| `claude-haiku-4-5` | $10 | $7 | **~$17** |
+
+Plus infrastructure: Render starter ~$7/month (the free tier sleeps and causes cold starts),
+Supabase free-to-$25, object storage ~$1. **Realistically $25–115/month all-in, i.e. $0.25–1.15
+per user per month.**
+
+At this scale AI cost is not the constraint. It becomes a business decision at 10,000 users
+(100,000 diagnoses/month): ~$4,950/month on Opus versus ~$990 on Haiku.
+
+### Two levers that cut the bill without hurting accuracy
+
+1. **Resize images client-side** to ~1024px on the long edge before upload. Cuts image tokens by
+   ~55% and roughly 25–30% off each diagnosis. Don't go below ~1024px — fine detail like early leaf
+   spotting is exactly what the model needs to see.
+2. **Use a cheaper model for chat than for diagnosis.** Chat is conversational; diagnosis is where
+   accuracy earns its cost. This needs a small change — `AI_PROVIDER`/`AI_MODEL` are currently
+   global rather than per-feature.
+
+Prompt caching is a poor fit here: the system prompt sits near providers' ~1,024-token cache
+minimum, and the images (the expensive part) differ on every request.
+
+Figures use list prices and modelled token counts — confirm against the provider's pricing page,
+and treat the benchmark's measured numbers as authoritative for your actual photos.
+
 ## Benchmarking on your own photos
 
 Pricing tables don't tell you which model reads a cassava leaf correctly. This does.
