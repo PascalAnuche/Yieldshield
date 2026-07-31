@@ -88,15 +88,17 @@ export function DiagnosisCard({ diagnosis, language = Language.EN, onAskAi }: Di
           <View style={styles.altList}>
             {aiResult.alternatives.map((alt) => {
               const pct = Math.round(alt.confidence_score * 100);
+              // Each bar is coloured by its own confidence band, so likelihood reads at a glance.
+              const altColor = BAND_COLOR[classifyConfidence(alt.confidence_score)];
               return (
                 <View key={alt.name} style={styles.altRow}>
                   <Text style={styles.altName} numberOfLines={1}>
                     {alt.name}
                   </Text>
                   <View style={styles.altTrack}>
-                    <View style={[styles.altFill, { width: `${pct}%` }]} />
+                    <View style={[styles.altFill, { width: `${pct}%`, backgroundColor: altColor }]} />
                   </View>
-                  <Text style={styles.altPct}>{pct}%</Text>
+                  <Text style={[styles.altPct, { color: altColor }]}>{pct}%</Text>
                 </View>
               );
             })}
@@ -205,6 +207,8 @@ const styles = StyleSheet.create({
   altPct: { ...typography.scale.titleSm, color: colors.grey[500], width: 36, textAlign: 'right' },
 
   steps: { gap: spacing[2] },
+  // Treatment steps read as "the fix": a soft success tint and green markers, keeping the brand
+  // amber reserved for primary actions.
   stepRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -212,14 +216,14 @@ const styles = StyleSheet.create({
     padding: spacing[4],
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.surface.borderDefault,
-    backgroundColor: colors.surface.backgroundCard,
+    borderColor: colors.success[200],
+    backgroundColor: colors.success[50],
   },
   stepNum: {
     width: 26,
     height: 26,
     borderRadius: radius.full,
-    backgroundColor: colors.grey[900],
+    backgroundColor: colors.success[600],
     alignItems: 'center',
     justifyContent: 'center',
   },

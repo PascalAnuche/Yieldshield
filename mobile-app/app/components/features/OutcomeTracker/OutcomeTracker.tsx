@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
-import { Check, CircleCheck, Clock, X, type LucideIcon } from 'lucide-react-native';
+import { Check, CircleCheck, ClipboardCheck, Clock, X, type LucideIcon } from 'lucide-react-native';
 
 import { Language, TreatmentOutcome } from '@shared/constants/ENUMS';
 import { colors, radius, spacing, typography } from '@shared/tokens';
@@ -64,8 +64,13 @@ export function OutcomeTracker({ language, outcome, note, onSave }: OutcomeTrack
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>{translate(language, 'outcome.title')}</Text>
-        <Text style={styles.sub}>{translate(language, 'outcome.sub')}</Text>
+        <View style={styles.headerIcon}>
+          <Icon icon={ClipboardCheck} size="sm" color={colors.grey[700]} />
+        </View>
+        <View style={styles.headerCopy}>
+          <Text style={styles.title}>{translate(language, 'outcome.title')}</Text>
+          <Text style={styles.sub}>{translate(language, 'outcome.sub')}</Text>
+        </View>
       </View>
 
       <View style={styles.options}>
@@ -86,7 +91,10 @@ export function OutcomeTracker({ language, outcome, note, onSave }: OutcomeTrack
                 active ? { borderColor: option.color, backgroundColor: option.tint } : styles.optionIdle,
               ]}
             >
-              <Icon icon={option.icon} size="sm" color={active ? option.color : colors.grey[500]} />
+              {/* Coloured icon tile — the colour carries the meaning of each outcome. */}
+              <View style={[styles.optionIcon, { backgroundColor: active ? option.color : option.tint }]}>
+                <Icon icon={option.icon} size="sm" color={active ? colors.grey[0] : option.color} />
+              </View>
               <Text style={[styles.optionText, active ? { color: option.color } : styles.optionTextIdle]}>
                 {translate(language, option.key)}
               </Text>
@@ -137,7 +145,16 @@ const styles = StyleSheet.create({
     borderColor: colors.surface.borderDefault,
     backgroundColor: colors.surface.backgroundCard,
   },
-  header: { gap: spacing[1] },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
+  headerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.lg,
+    backgroundColor: colors.grey[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerCopy: { flex: 1, gap: spacing[1] },
   title: { ...typography.scale.titleMd, color: colors.grey[900] },
   sub: { ...typography.scale.bodySm, color: colors.grey[500] },
 
@@ -145,13 +162,20 @@ const styles = StyleSheet.create({
   option: {
     flex: 1,
     alignItems: 'center',
-    gap: spacing[1],
+    gap: spacing[2],
     paddingVertical: spacing[3],
     paddingHorizontal: spacing[2],
     borderRadius: radius.lg,
     borderWidth: 1,
   },
   optionIdle: { borderColor: colors.grey[200], backgroundColor: colors.surface.backgroundCard },
+  optionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   optionText: { ...typography.scale.tagSm, textAlign: 'center' },
   optionTextIdle: { color: colors.grey[500] },
 
