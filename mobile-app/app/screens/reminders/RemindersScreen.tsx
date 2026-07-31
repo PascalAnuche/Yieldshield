@@ -159,13 +159,7 @@ export default function RemindersScreen({ onBack, onCreate, onEdit }: RemindersS
           <SkeletonLoader width="100%" height={84} />
         </View>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={CalendarClock}
-          headline={translate(language, 'reminders.empty.headline')}
-          body={translate(language, 'reminders.empty.body')}
-          actionLabel={translate(language, 'reminders.add')}
-          onAction={onCreate}
-        />
+        <EmptyState icon={CalendarClock} headline={translate(language, 'reminders.empty.headline')} />
       ) : (
         <>
           {/* Orientation before detail: how much needs doing now versus later. */}

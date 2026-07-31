@@ -219,7 +219,7 @@ export function RootNavigator() {
           />
         );
       case TabRoute.HISTORY:
-        return <HistoryScreen onOpen={openResult} onStartDiagnosis={() => startDiagnosis()} />;
+        return <HistoryScreen onOpen={openResult} />;
       case TabRoute.CHAT:
         return <ChatHistoryScreen onOpen={openConversation} onNewChat={startNewChat} />;
       case TabRoute.SETTINGS:

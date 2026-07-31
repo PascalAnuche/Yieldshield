@@ -17,7 +17,6 @@ import { translate } from '../../utils/i18n';
 
 interface HistoryScreenProps {
   readonly onOpen: (diagnosisId: string) => void;
-  readonly onStartDiagnosis: () => void;
 }
 
 type CategoryFilter = DiagnosisCategory | 'all';
@@ -35,7 +34,7 @@ interface Option {
   readonly label: string;
 }
 
-export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScreenProps) {
+export default function HistoryScreen({ onOpen }: HistoryScreenProps) {
   const { language } = useAppContext();
   const { items, isLoading, refresh } = useDiagnoses();
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -177,13 +176,7 @@ export default function HistoryScreen({ onOpen, onStartDiagnosis }: HistoryScree
           <SkeletonLoader width="100%" height={76} />
         </View>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={ClipboardList}
-          headline={translate(language, 'history.empty.headline')}
-          body={translate(language, 'history.empty.body')}
-          actionLabel={translate(language, 'diagnose.cta')}
-          onAction={onStartDiagnosis}
-        />
+        <EmptyState icon={ClipboardList} headline={translate(language, 'history.empty.headline')} />
       ) : filtered.length === 0 ? (
         <View style={styles.noMatch}>
           <Text style={styles.noMatchText}>{translate(language, 'history.noMatch')}</Text>

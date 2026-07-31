@@ -47,13 +47,7 @@ export default function NotificationsScreen({ onBack, onOpen }: NotificationsScr
           <SkeletonLoader width="100%" height={84} />
         </View>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={BellOff}
-          headline={translate(language, 'notifications.empty.headline')}
-          body={translate(language, 'notifications.empty.body')}
-          actionLabel={translate(language, 'common.refresh')}
-          onAction={() => void refresh()}
-        />
+        <EmptyState icon={BellOff} headline={translate(language, 'notifications.empty.headline')} />
       ) : (
         <View style={styles.list}>
           {items.map((notification) => (
