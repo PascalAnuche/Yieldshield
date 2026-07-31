@@ -220,8 +220,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.backgroundCard,
     ...shadows.xs,
   },
-  // Neutral (not brand) selection — dark border + filled icon + dark check.
-  cardSelected: { borderColor: colors.grey[900], borderWidth: 1.5, backgroundColor: colors.grey[50] },
+  // Selection is a brand moment: amber border, filled icon, and check badge — card stays white.
+  cardSelected: { borderColor: colors.primary[600], borderWidth: 1.5 },
   cardIcon: {
     width: 44,
     height: 44,
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardIconSelected: { backgroundColor: colors.grey[900] },
+  cardIconSelected: { backgroundColor: colors.primary[600] },
   cardCopy: { gap: 2 },
   cardLabel: { ...typography.scale.titleMd, color: colors.grey[900] },
   cardExamples: { ...typography.scale.caption, color: colors.grey[500] },
@@ -241,19 +241,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: radius.full,
-    backgroundColor: colors.grey[900],
+    backgroundColor: colors.primary[600],
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  detailsCard: {
-    gap: spacing[4],
-    padding: spacing[4],
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.surface.borderDefault,
-    backgroundColor: colors.surface.backgroundCard,
-  },
+  // No card wrapper — the fields sit directly on the page.
+  detailsCard: { gap: spacing[4] },
 
   tips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   tip: {

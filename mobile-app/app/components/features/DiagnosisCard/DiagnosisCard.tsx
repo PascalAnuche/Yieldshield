@@ -156,14 +156,11 @@ export function DiagnosisCard({ diagnosis, language = Language.EN, onAskAi }: Di
 
 const styles = StyleSheet.create({
   container: { gap: spacing[5] },
+  // No card container — the hero sits directly on the page background.
   hero: {
     alignItems: 'center',
     gap: spacing[3],
-    padding: spacing[5],
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.surface.borderDefault,
-    backgroundColor: colors.surface.backgroundCard,
+    paddingVertical: spacing[4],
   },
   heroCopy: { alignItems: 'center', gap: spacing[1] },
   name: { ...typography.scale.h3, color: colors.grey[900], textAlign: 'center' },
