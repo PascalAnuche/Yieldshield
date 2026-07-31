@@ -47,10 +47,17 @@ const envSchema = z.object({
   STORAGE_SECRET_KEY: z.string().min(1),
   SIGNED_URL_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(3600),
 
-  /** Which AI backend serves diagnoses and chat. `dev` uses the built-in offline analyzer. */
+  /** Which AI backend serves diagnoses. `dev` uses the built-in offline analyzer. */
   AI_PROVIDER: z.enum(['dev', 'anthropic', 'openai', 'google']).default('dev'),
   /** Model id for the selected provider. Falls back to a sensible default per provider. */
   AI_MODEL: z.string().min(1).optional(),
+  /**
+   * Optional cheaper backend for chat. Diagnosis is where accuracy earns its cost; conversation
+   * rarely needs the same tier, and chat replays history so it is a real share of the bill.
+   * Both default to the diagnosis setting when unset.
+   */
+  AI_CHAT_PROVIDER: z.enum(['dev', 'anthropic', 'openai', 'google']).optional(),
+  AI_CHAT_MODEL: z.string().min(1).optional(),
   /** Provider keys — only the selected provider's key is required. Server-side only. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),

@@ -7,7 +7,15 @@
  */
 
 import { aiResponseSchema, AI_JSON_SCHEMA, buildUserPrompt, SYSTEM_PROMPT, type AiResponse } from './prompt';
-import { parseJsonLoose, type AiImage, type AiProvider, type ChatInput } from './types';
+import {
+  parseJsonLoose,
+  type AiImage,
+  type AiProvider,
+  type AiUsage,
+  type ChatInput,
+  type ChatResult,
+  type DiagnoseResult,
+} from './types';
 import type { AiAnalysisInput } from '../ai.provider';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -23,10 +31,15 @@ interface ContentBlock {
   readonly text?: string;
 }
 
+interface Reply {
+  readonly text: string;
+  readonly usage?: AiUsage;
+}
+
 async function callMessages(
   config: AnthropicConfig,
   body: Record<string, unknown>
-): Promise<string> {
+): Promise<Reply> {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
@@ -45,6 +58,11 @@ async function callMessages(
   const json = (await response.json()) as {
     content?: readonly ContentBlock[];
     stop_reason?: string;
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_read_input_tokens?: number;
+    };
   };
 
   // A safety decline arrives as a normal 200 with stop_reason "refusal" and no usable content.
@@ -58,7 +76,16 @@ async function callMessages(
     .join('');
 
   if (!text) throw new Error('Anthropic returned no text content');
-  return text;
+
+  const usage = json.usage
+    ? {
+        inputTokens: json.usage.input_tokens ?? 0,
+        outputTokens: json.usage.output_tokens ?? 0,
+        cachedInputTokens: json.usage.cache_read_input_tokens,
+      }
+    : undefined;
+
+  return { text, usage };
 }
 
 export function createAnthropicProvider(config: AnthropicConfig): AiProvider {
@@ -66,7 +93,7 @@ export function createAnthropicProvider(config: AnthropicConfig): AiProvider {
     name: 'anthropic',
     model: config.model,
 
-    async diagnose(input: AiAnalysisInput, images: readonly AiImage[]): Promise<AiResponse> {
+    async diagnose(input: AiAnalysisInput, images: readonly AiImage[]): Promise<DiagnoseResult> {
       const content = [
         ...images.map((image) => ({
           type: 'image',
@@ -75,7 +102,7 @@ export function createAnthropicProvider(config: AnthropicConfig): AiProvider {
         { type: 'text', text: buildUserPrompt(input) },
       ];
 
-      const text = await callMessages(config, {
+      const reply = await callMessages(config, {
         model: config.model,
         max_tokens: 4096,
         system: SYSTEM_PROMPT,
@@ -84,10 +111,11 @@ export function createAnthropicProvider(config: AnthropicConfig): AiProvider {
         messages: [{ role: 'user', content }],
       });
 
-      return aiResponseSchema.parse(parseJsonLoose(text));
+      const response: AiResponse = aiResponseSchema.parse(parseJsonLoose(reply.text));
+      return { response, usage: reply.usage };
     },
 
-    async chat(input: ChatInput): Promise<string> {
+    async chat(input: ChatInput): Promise<ChatResult> {
       const system = [
         SYSTEM_PROMPT.split('\nRespond with JSON')[0],
         '\nYou are now answering a follow-up question in conversation. Reply in plain prose — no JSON.',

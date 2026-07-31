@@ -17,7 +17,8 @@ import { logger } from '../../utils/logger';
 import { createAnthropicProvider } from './ai/anthropic';
 import { createGoogleProvider } from './ai/google';
 import { createOpenAiProvider } from './ai/openai';
-import type { AiImage, AiProvider, ChatInput } from './ai/types';
+import { estimateCostUsd } from './ai/pricing';
+import type { AiImage, AiProvider, AiUsage, ChatInput } from './ai/types';
 
 export type { AiImage, ChatInput } from './ai/types';
 
@@ -51,27 +52,46 @@ const KEY_BY_PROVIDER: Record<RealProvider, keyof ReturnType<typeof loadConfig>>
   google: 'GOOGLE_API_KEY',
 };
 
+/** Diagnosis and chat can run on different models; see AI_CHAT_PROVIDER in config/env.ts. */
+export type AiFeature = 'diagnosis' | 'chat';
+
 /**
- * Build the configured provider, or null when running on the offline dev analyzer.
+ * Build the provider for a feature, or null when running on the offline dev analyzer.
  * Exported so the benchmark script can construct providers directly.
  */
 export function resolveProvider(overrides?: {
   provider?: RealProvider;
   model?: string;
+  feature?: AiFeature;
 }): AiProvider | null {
   const config = loadConfig();
-  const selected = overrides?.provider ?? config.AI_PROVIDER;
+  const chat = overrides?.feature === 'chat';
+
+  const selected =
+    overrides?.provider ?? (chat ? config.AI_CHAT_PROVIDER ?? config.AI_PROVIDER : config.AI_PROVIDER);
   if (selected === 'dev') return null;
 
   const provider = selected as RealProvider;
   const apiKey = config[KEY_BY_PROVIDER[provider]] as string | undefined;
   if (!apiKey) {
+    const setting = chat && config.AI_CHAT_PROVIDER ? 'AI_CHAT_PROVIDER' : 'AI_PROVIDER';
     throw new Error(
-      `AI_PROVIDER is "${provider}" but ${KEY_BY_PROVIDER[provider]} is not set. Add the key or set AI_PROVIDER=dev.`
+      `${setting} is "${provider}" but ${KEY_BY_PROVIDER[provider]} is not set. Add the key or set ${setting}=dev.`
     );
   }
 
-  const model = overrides?.model ?? config.AI_MODEL ?? DEFAULT_MODELS[provider];
+  // A chat model override only applies when chat stayed on the diagnosis provider — pointing
+  // AI_CHAT_PROVIDER at a different vendor without AI_CHAT_MODEL must fall back to that vendor's
+  // default, never to a model id belonging to the other one.
+  const chatModel =
+    config.AI_CHAT_MODEL ??
+    (config.AI_CHAT_PROVIDER && config.AI_CHAT_PROVIDER !== config.AI_PROVIDER
+      ? undefined
+      : config.AI_MODEL);
+
+  const model =
+    overrides?.model ?? (chat ? chatModel : config.AI_MODEL) ?? DEFAULT_MODELS[provider];
+
   switch (provider) {
     case 'anthropic':
       return createAnthropicProvider({ apiKey, model });
@@ -80,6 +100,26 @@ export function resolveProvider(overrides?: {
     case 'google':
       return createGoogleProvider({ apiKey, model });
   }
+}
+
+/** Log measured tokens and cost so real spend can be tracked per request, not just estimated. */
+function logUsage(
+  event: string,
+  provider: AiProvider,
+  usage: AiUsage | undefined,
+  extra?: Record<string, unknown>
+): void {
+  logger.info({
+    event,
+    provider: provider.name,
+    model: provider.model,
+    input_tokens: usage?.inputTokens,
+    output_tokens: usage?.outputTokens,
+    cached_input_tokens: usage?.cachedInputTokens,
+    // Null when the model isn't in the price table — an absent figure beats a wrong one.
+    cost_usd: usage ? estimateCostUsd(provider.model, usage) : null,
+    ...extra,
+  });
 }
 
 /** Diagnose from photographs. `images` carries the bytes; storage stays an implementation detail. */
@@ -97,13 +137,11 @@ export async function analyzeImages(
   }
 
   try {
-    const parsed = await provider.diagnose(input, images);
-    const { recommendations, ...aiResult } = parsed;
-    logger.info({
-      event: 'ai_diagnosis_ok',
-      provider: provider.name,
-      model: provider.model,
+    const { response, usage } = await provider.diagnose(input, images);
+    const { recommendations, ...aiResult } = response;
+    logUsage('ai_diagnosis_ok', provider, usage, {
       confidence: aiResult.top_diagnosis.confidence_score,
+      images: images.length,
     });
     return { aiResult, recommendations };
   } catch (error) {
@@ -119,18 +157,21 @@ export async function analyzeImages(
 
 /** Answer a farming question. Falls back to a canned reply when no provider is configured. */
 export async function answerChat(input: ChatInput): Promise<string> {
-  const provider = resolveProvider();
+  const provider = resolveProvider({ feature: 'chat' });
   if (!provider) {
     const { devChat } = await import('./ai.dev');
     return devChat(input);
   }
 
   try {
-    return await provider.chat(input);
+    const { text, usage } = await provider.chat(input);
+    logUsage('ai_chat_ok', provider, usage, { history_turns: input.history.length });
+    return text;
   } catch (error) {
     logger.warn({
       event: 'ai_chat_failed',
       provider: provider.name,
+      model: provider.model,
       reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown',
     });
     throw AppError.aiUnavailable('The assistant is unavailable right now. Please try again.');

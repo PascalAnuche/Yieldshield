@@ -23,15 +23,37 @@ export interface ChatInput {
   readonly diagnosisContext?: string;
 }
 
+/**
+ * Tokens actually consumed, as reported by the provider. Measured rather than estimated, because
+ * image token counts vary with resolution and are the largest and least predictable part of the
+ * bill. Undefined when a provider omits the field.
+ */
+export interface AiUsage {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  /** Portion of inputTokens served from cache, where the provider reports it. */
+  readonly cachedInputTokens?: number;
+}
+
+export interface DiagnoseResult {
+  readonly response: AiResponse;
+  readonly usage?: AiUsage;
+}
+
+export interface ChatResult {
+  readonly text: string;
+  readonly usage?: AiUsage;
+}
+
 export interface AiProvider {
   /** Identifier used in logs and benchmark output. */
   readonly name: string;
   /** The model id actually being called — recorded so benchmark results are attributable. */
   readonly model: string;
   /** Diagnose a subject from one or more photographs. */
-  diagnose(input: AiAnalysisInput, images: readonly AiImage[]): Promise<AiResponse>;
+  diagnose(input: AiAnalysisInput, images: readonly AiImage[]): Promise<DiagnoseResult>;
   /** Answer a farming question as the AI agronomist. */
-  chat(input: ChatInput): Promise<string>;
+  chat(input: ChatInput): Promise<ChatResult>;
 }
 
 /** Extracts the first JSON object from a model response that may be fenced or prose-wrapped. */

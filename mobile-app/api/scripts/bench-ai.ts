@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 
 import { resolveProvider } from '../services/providers/ai.provider';
+import { estimateCostUsd, MODEL_RATES } from '../services/providers/ai/pricing';
 import type { AiImage } from '../services/providers/ai/types';
 
 interface BenchCase {
@@ -31,17 +32,6 @@ interface BenchCase {
   readonly symptoms?: string;
   readonly expected: readonly string[];
 }
-
-/** Published rates, USD per 1M tokens, for a rough cost-per-diagnosis estimate. */
-const RATES: Readonly<Record<string, { input: number; output: number }>> = {
-  'claude-opus-5': { input: 5, output: 25 },
-  'claude-sonnet-5': { input: 3, output: 15 },
-  'claude-haiku-4-5': { input: 1, output: 5 },
-  'gpt-5.6-terra': { input: 2.5, output: 15 },
-  'gpt-5.6-sol': { input: 5, output: 30 },
-  'gemini-3.1-pro': { input: 2, output: 12 },
-  'gemini-3.6-flash': { input: 1.5, output: 7.5 },
-};
 
 function mimeFor(file: string): string {
   const lower = file.toLowerCase();
@@ -74,6 +64,12 @@ interface Row {
   latencyMs: number[];
   confidenceWhenRight: number[];
   confidenceWhenWrong: number[];
+  /** Measured from provider-reported usage, so cost is observed rather than assumed. */
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  /** Requests whose usage the provider reported, so partial data is never presented as complete. */
+  measured: number;
 }
 
 async function main(): Promise<void> {
@@ -106,6 +102,10 @@ async function main(): Promise<void> {
       latencyMs: [],
       confidenceWhenRight: [],
       confidenceWhenWrong: [],
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      measured: 0,
     };
 
     console.log(`── ${provider.name} (${provider.model}) ──`);
@@ -117,7 +117,7 @@ async function main(): Promise<void> {
 
       const started = Date.now();
       try {
-        const result = await provider.diagnose(
+        const { response, usage } = await provider.diagnose(
           {
             category: testCase.category,
             speciesOrVariety: testCase.species,
@@ -131,7 +131,14 @@ async function main(): Promise<void> {
         row.latencyMs.push(elapsed);
         row.total += 1;
 
-        const top = result.top_diagnosis;
+        if (usage) {
+          row.measured += 1;
+          row.inputTokens += usage.inputTokens;
+          row.outputTokens += usage.outputTokens;
+          row.costUsd += estimateCostUsd(provider.model, usage) ?? 0;
+        }
+
+        const top = response.top_diagnosis;
         const ok = testCase.expected.length === 0
           ? top.confidence_score < 0.5
           : matches(top.name, testCase.expected);
@@ -142,9 +149,10 @@ async function main(): Promise<void> {
           row.confidenceWhenWrong.push(top.confidence_score);
         }
 
+        const tokens = usage ? ` ${usage.inputTokens}in/${usage.outputTokens}out` : '';
         console.log(
           `  ${ok ? 'HIT ' : 'MISS'} ${basename(testCase.image).padEnd(28)} ` +
-            `${top.name.slice(0, 34).padEnd(34)} ${(top.confidence_score * 100).toFixed(0)}%  ${elapsed}ms`
+            `${top.name.slice(0, 34).padEnd(34)} ${(top.confidence_score * 100).toFixed(0)}%  ${elapsed}ms${tokens}`
         );
       } catch (error) {
         row.errors += 1;
@@ -165,36 +173,52 @@ async function main(): Promise<void> {
 
   console.log('=== SUMMARY ===');
   console.log(
-    'provider/model'.padEnd(34) +
+    'provider/model'.padEnd(30) +
       'accuracy'.padEnd(12) +
-      'conf✓'.padEnd(8) +
-      'conf✗'.padEnd(8) +
-      'p50 ms'.padEnd(9) +
-      'est $/1k'
+      'conf✓'.padEnd(7) +
+      'conf✗'.padEnd(7) +
+      'p50 ms'.padEnd(8) +
+      'tokens in/out'.padEnd(15) +
+      '$/1k diagnoses'
   );
   for (const row of rows) {
     const accuracy = row.total === 0 ? 0 : (row.correct / row.total) * 100;
     const sorted = [...row.latencyMs].sort((a, b) => a - b);
     const p50 = sorted[Math.floor(sorted.length / 2)] ?? 0;
-    const rate = RATES[row.model];
-    // ~3,200 input tokens (prompt + one image) and ~800 output tokens per diagnosis.
-    const per1k = rate ? ((3200 * rate.input + 800 * rate.output) / 1_000_000) * 1000 : NaN;
+
+    // Measured, not assumed: mean observed cost per request, projected to 1,000 diagnoses.
+    const priced = row.measured > 0 && MODEL_RATES[row.model] !== undefined;
+    const per1k = priced ? (row.costUsd / row.measured) * 1000 : NaN;
+    const tokens =
+      row.measured > 0
+        ? `${Math.round(row.inputTokens / row.measured)}/${Math.round(row.outputTokens / row.measured)}`
+        : 'not reported';
 
     console.log(
-      `${row.provider}/${row.model}`.slice(0, 33).padEnd(34) +
+      `${row.provider}/${row.model}`.slice(0, 29).padEnd(30) +
         `${accuracy.toFixed(0)}% (${row.correct}/${row.total})`.padEnd(12) +
-        `${(mean(row.confidenceWhenRight) * 100).toFixed(0)}%`.padEnd(8) +
-        `${(mean(row.confidenceWhenWrong) * 100).toFixed(0)}%`.padEnd(8) +
-        `${p50}`.padEnd(9) +
+        `${(mean(row.confidenceWhenRight) * 100).toFixed(0)}%`.padEnd(7) +
+        `${(mean(row.confidenceWhenWrong) * 100).toFixed(0)}%`.padEnd(7) +
+        `${p50}`.padEnd(8) +
+        tokens.padEnd(15) +
         (Number.isNaN(per1k) ? 'n/a' : `$${per1k.toFixed(2)}`)
     );
     if (row.errors > 0) console.log(`  (${row.errors} request error(s))`);
+    if (row.measured > 0 && row.measured < row.total) {
+      console.log(`  (usage reported on ${row.measured}/${row.total} requests)`);
+    }
+    if (row.measured > 0 && !priced) {
+      console.log(`  (no list price on file for ${row.model} — tokens measured, cost not computed)`);
+    }
   }
 
   console.log(
     '\nconf✓ / conf✗ = mean confidence when right vs wrong. A well-calibrated model scores' +
       '\nnoticeably lower when it is wrong — that gap is what makes the expert-referral safety' +
-      '\nnet work, so weigh it alongside raw accuracy.'
+      '\nnet work, so weigh it alongside raw accuracy.' +
+      '\n\nTokens are measured from each provider\'s usage report; cost applies the list prices in' +
+      '\nservices/providers/ai/pricing.ts. Since images dominate input tokens, this figure only' +
+      '\nreflects real spend if the benchmark photos match what your users actually upload.'
   );
 }
 

@@ -26,6 +26,21 @@ no spend. Both diagnosis and chat follow this setting.
 
 After editing `.env`, restart the API — env vars are read at startup.
 
+### A cheaper model for chat
+
+Chat is a real share of the bill because it replays up to 10 turns of history on every message, but
+it rarely needs the tier that diagnosis does. `AI_CHAT_PROVIDER` and `AI_CHAT_MODEL` override the
+provider for chat only; both fall back to the diagnosis setting when unset.
+
+```bash
+AI_PROVIDER=anthropic
+AI_MODEL=claude-opus-5         # diagnosis: accuracy earns its cost here
+AI_CHAT_MODEL=claude-haiku-4-5 # chat: conversational, far cheaper
+```
+
+Pointing `AI_CHAT_PROVIDER` at a different vendor works too — set `AI_CHAT_MODEL` as well, or it
+falls back to that vendor's default model.
+
 ## What you can and can't test without a key
 
 The `dev` analyzer returns a realistic-looking diagnosis, but it **never looks at the photo** — it
@@ -95,18 +110,25 @@ At this scale AI cost is not the constraint. It becomes a business decision at 1
 
 ### Two levers that cut the bill without hurting accuracy
 
-1. **Resize images client-side** to ~1024px on the long edge before upload. Cuts image tokens by
+1. **Use a cheaper model for chat than for diagnosis** — set `AI_CHAT_MODEL` (see above). On the
+   figures here that removes most of the chat column.
+2. **Resize images client-side** to ~1024px on the long edge before upload. Cuts image tokens by
    ~55% and roughly 25–30% off each diagnosis. Don't go below ~1024px — fine detail like early leaf
-   spotting is exactly what the model needs to see.
-2. **Use a cheaper model for chat than for diagnosis.** Chat is conversational; diagnosis is where
-   accuracy earns its cost. This needs a small change — `AI_PROVIDER`/`AI_MODEL` are currently
-   global rather than per-feature.
+   spotting is exactly what the model needs to see. *(Not yet implemented in the app.)*
 
 Prompt caching is a poor fit here: the system prompt sits near providers' ~1,024-token cache
 minimum, and the images (the expensive part) differ on every request.
 
-Figures use list prices and modelled token counts — confirm against the provider's pricing page,
-and treat the benchmark's measured numbers as authoritative for your actual photos.
+### Measuring instead of estimating
+
+The table above is modelled. Real numbers come from two places:
+
+- `npm run bench:ai` reports tokens measured from each provider's usage report.
+- Every live request logs `ai_diagnosis_ok` / `ai_chat_ok` with `input_tokens`, `output_tokens`,
+  and `cost_usd`. Summing `cost_usd` over a month is your actual bill; if it diverges from the
+  provider's invoice, the list prices in `pricing.ts` have moved.
+
+`cost_usd` is `null` for a model absent from that table — a missing figure rather than a wrong one.
 
 ## Benchmarking on your own photos
 
@@ -141,8 +163,12 @@ cd mobile-app/api
 npm run bench:ai -- --cases bench/cases.json --providers anthropic,google,openai
 ```
 
-Output per provider: accuracy, mean confidence when right vs wrong, median latency, and estimated
-cost per 1,000 diagnoses.
+Output per provider: accuracy, mean confidence when right vs wrong, median latency, **mean tokens
+in/out measured from the provider's own usage report**, and the cost per 1,000 diagnoses those
+measured tokens imply at the list prices in `services/providers/ai/pricing.ts`.
+
+Because images dominate input tokens, that cost figure is only representative if your benchmark
+photos resemble what users actually upload — same rough resolution, same number per diagnosis.
 
 ## Reading the results
 
