@@ -128,14 +128,22 @@ export const diagnosisService = {
     }
 
     try {
-      const { aiResult, recommendations } = await analyzeImages({
-        category: body.category,
-        speciesOrVariety: body.species_or_variety,
-        age: body.age,
-        symptomsText: body.symptoms_text,
-        language,
-        imageUrls: imageRows.map((image) => getSignedUrl(image.file_url)),
-      });
+      // Pass the bytes we already hold rather than a URL: the AI provider then works with any
+      // storage driver (local disk, S3) and never needs network access back into our storage.
+      const { aiResult, recommendations } = await analyzeImages(
+        {
+          category: body.category,
+          speciesOrVariety: body.species_or_variety,
+          age: body.age,
+          symptomsText: body.symptoms_text,
+          language,
+          imageUrls: imageRows.map((image) => getSignedUrl(image.file_url)),
+        },
+        files.map((file) => ({
+          base64: file.buffer.toString('base64'),
+          mimeType: file.mimetype,
+        }))
+      );
 
       const confidence = aiResult.top_diagnosis.confidence_score;
       const status =

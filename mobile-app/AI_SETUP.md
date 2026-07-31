@@ -1,0 +1,93 @@
+# YieldShield — AI Setup & Provider Benchmark
+
+The AI is provider-agnostic. Claude, GPT, and Gemini all sit behind one interface, get the **same
+prompt and the same response schema**, and are selected by a single environment variable. Switching
+models is a config change; benchmarking them is one command.
+
+## Switching provider
+
+Set two variables in `api/.env` (never in the app — the key must stay server-side):
+
+```bash
+AI_PROVIDER=anthropic          # dev | anthropic | openai | google
+ANTHROPIC_API_KEY=sk-ant-...   # only the selected provider's key is needed
+# AI_MODEL=claude-opus-5       # optional: override the default model
+```
+
+| `AI_PROVIDER` | Key variable | Default model | Get a key |
+|---|---|---|---|
+| `dev` | — | built-in offline analyzer | no key needed |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-opus-5` | console.anthropic.com |
+| `openai` | `OPENAI_API_KEY` | `gpt-5.6-terra` | platform.openai.com |
+| `google` | `GOOGLE_API_KEY` | `gemini-3.1-pro` | aistudio.google.com |
+
+`AI_PROVIDER=dev` (the default) runs the built-in analyzer so the app works offline with no key and
+no spend. Both diagnosis and chat follow this setting.
+
+## Benchmarking on your own photos
+
+Pricing tables don't tell you which model reads a cassava leaf correctly. This does.
+
+**1. Collect labelled photos.** 20–30 real ones where you already know the answer — ideally
+including a few deliberately hard cases (blurry, early-stage, unusual lighting) and one or two
+healthy subjects.
+
+**2. Describe them** in `api/bench/cases.json`:
+
+```json
+[
+  {
+    "image": "maize-blight-1.jpg",
+    "category": "crop",
+    "species": "Maize",
+    "symptoms": "grey lesions on lower leaves",
+    "expected": ["Northern Leaf Blight", "Exserohilum turcicum"]
+  },
+  { "image": "healthy-cassava.jpg", "category": "crop", "expected": [] }
+]
+```
+
+`expected` accepts synonyms — a case passes if the top diagnosis matches any of them. Use
+`"expected": []` for a healthy subject (the model should then report low confidence).
+
+**3. Run it** with whichever providers you have keys for:
+
+```bash
+cd mobile-app/api
+npm run bench:ai -- --cases bench/cases.json --providers anthropic,google,openai
+```
+
+Output per provider: accuracy, mean confidence when right vs wrong, median latency, and estimated
+cost per 1,000 diagnoses.
+
+## Reading the results
+
+Raw accuracy is not the only number that matters. **Confidence calibration** — the gap between
+`conf✓` and `conf✗` — decides whether the app's safety net works. A model that is 80% accurate but
+reports low confidence when it's wrong is *safer in the field* than one that is 85% accurate and
+confidently wrong the rest of the time, because low confidence routes the farmer to a human expert
+instead of a wrong treatment.
+
+Weigh, in order: calibration gap → accuracy → latency → cost.
+
+## How accuracy is pursued
+
+- **One shared prompt** (`api/services/providers/ai/prompt.ts`) instructing region-appropriate
+  diagnosis, reasoning from visible evidence rather than pattern-matching, and locally obtainable
+  treatments.
+- **Honest confidence is required**, with explicit bands, because low confidence triggers the
+  expert-referral path rather than a guess.
+- **Strict JSON schema** enforced natively by each provider, so a malformed reply can't reach a user.
+- **Alternative diagnoses** are surfaced so farmers see the second possibility.
+- **Vet/extension escalation** is mandated for life-threatening or fast-spreading conditions.
+- **Outcome tracking** already captures whether treatments worked — that data is the ground truth
+  for future prompt and model tuning.
+
+## A realistic expectation
+
+Photo-based diagnosis is genuinely uncertain: symptoms overlap, early stages look alike, and field
+photos are imperfect. Expect a good model in the **80–90%** range on clear photos of common
+conditions, lower on early or ambiguous cases. The app is designed around that reality — confidence
+is shown, alternatives are listed, and uncertain cases are referred to a human. Claims of
+near-perfect accuracy are not achievable with any current model, and designing as though they were
+is how farmers get hurt.

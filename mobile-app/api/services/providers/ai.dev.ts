@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { RecommendationType } from '@shared/constants/ENUMS';
 import { classifyConfidence } from '@shared/constants/CONFIDENCE_THRESHOLDS';
 
-import type { AiAnalysisInput, AiAnalysisOutput } from './ai.provider';
+import type { AiAnalysisInput, AiAnalysisOutput, ChatInput } from './ai.provider';
 
 interface DevCondition {
   readonly name: string;
@@ -189,6 +189,23 @@ function pickCondition(input: AiAnalysisInput): DevCondition {
   const seed = `${input.category}|${input.speciesOrVariety ?? ''}|${input.symptomsText ?? ''}|${input.imageUrls.length}`;
   const hash = crypto.createHash('sha256').update(seed).digest();
   return pool[hash[0] % pool.length];
+}
+
+/** Offline chat reply — enough to exercise the chat pipeline without a provider key. */
+export async function devChat(input: ChatInput): Promise<string> {
+  const condition = pickCondition({
+    category: 'crop',
+    language: input.language,
+    imageUrls: [],
+    symptomsText: input.message,
+  });
+  return [
+    `(Development reply — no AI provider configured.)`,
+    ``,
+    `On "${input.message.slice(0, 120)}": for a case like ${condition.name}, ${condition.steps[0].description}`,
+    ``,
+    `Set AI_PROVIDER and the matching API key to get real answers from the AI agronomist.`,
+  ].join('\n');
 }
 
 export async function devAnalyze(input: AiAnalysisInput): Promise<AiAnalysisOutput> {

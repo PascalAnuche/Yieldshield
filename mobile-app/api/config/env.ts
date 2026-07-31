@@ -47,8 +47,18 @@ const envSchema = z.object({
   STORAGE_SECRET_KEY: z.string().min(1),
   SIGNED_URL_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(3600),
 
-  AI_SERVICE_URL: z.string().url(),
-  AI_SERVICE_API_KEY: z.string().min(1),
+  /** Which AI backend serves diagnoses and chat. `dev` uses the built-in offline analyzer. */
+  AI_PROVIDER: z.enum(['dev', 'anthropic', 'openai', 'google']).default('dev'),
+  /** Model id for the selected provider. Falls back to a sensible default per provider. */
+  AI_MODEL: z.string().min(1).optional(),
+  /** Provider keys — only the selected provider's key is required. Server-side only. */
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  OPENAI_API_KEY: z.string().min(1).optional(),
+  GOOGLE_API_KEY: z.string().min(1).optional(),
+
+  /** Legacy self-hosted AI service seam; unused once AI_PROVIDER is set. */
+  AI_SERVICE_URL: z.string().url().optional(),
+  AI_SERVICE_API_KEY: z.string().min(1).optional(),
 
   PAYSTACK_SECRET_KEY: z.string().min(1),
   PAYSTACK_WEBHOOK_SECRET: z.string().min(1),

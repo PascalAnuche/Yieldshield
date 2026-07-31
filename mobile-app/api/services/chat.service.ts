@@ -4,17 +4,13 @@
  * here; the server-side AI key is never exposed (.agent/rules/security.md).
  */
 
-import { z } from 'zod';
-
 import { Language } from '@shared/constants/ENUMS';
 import type { PaginationMeta } from '@shared/types/api.types';
 import type { ChatMessageInput } from '@shared/validation/user.validation';
 
-import { loadConfig } from '../config/env';
 import { db } from '../db/knex';
 import { TABLES, type ChatMessageRow, type DiagnosisRow, type UserRow } from '../models/tables';
-import { AppError } from '../utils/AppError';
-import { logger } from '../utils/logger';
+import { answerChat } from './providers/ai.provider';
 
 export interface ChatReply {
   readonly message_id: string;
@@ -23,16 +19,8 @@ export interface ChatReply {
   readonly follow_up_suggestions: readonly string[];
 }
 
-const replySchema = z.object({
-  message_id: z.string(),
-  response: z.string(),
-  sources_consulted: z.array(z.string()).default([]),
-  follow_up_suggestions: z.array(z.string()).default([]),
-});
-
 export const chatService = {
   async sendMessage(userId: string, input: ChatMessageInput): Promise<ChatReply> {
-    const config = loadConfig();
     const user = await db<UserRow>(TABLES.USERS).where({ id: userId }).first();
     const language = user?.language ?? Language.EN;
 
@@ -44,43 +32,36 @@ export const chatService = {
           .first()) ?? null;
     }
 
-    let raw: unknown;
-    try {
-      const response = await fetch(`${config.AI_SERVICE_URL}/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${config.AI_SERVICE_API_KEY}`,
-        },
-        body: JSON.stringify({
-          message: input.message,
-          language,
-          diagnosis_context: diagnosisContext
-            ? { category: diagnosisContext.category, ai_result: diagnosisContext.ai_result }
-            : null,
-        }),
-      });
-      if (!response.ok) throw AppError.aiUnavailable();
-      raw = await response.json();
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      logger.warn({ event: 'chat_service_unreachable' });
-      throw AppError.aiUnavailable('The assistant is unavailable right now. Please try again.');
-    }
+    // Recent turns for this thread give the assistant continuity without unbounded context.
+    const priorRows = await db<ChatMessageRow>(TABLES.CHAT_MESSAGES)
+      .where({ user_id: userId, diagnosis_id: input.diagnosis_id ?? null })
+      .orderBy('created_at', 'desc')
+      .limit(10);
+    const history = priorRows
+      .reverse()
+      .map((row) => ({ role: row.role as 'user' | 'assistant', text: row.message }));
 
-    const parsed = replySchema.safeParse(raw);
-    if (!parsed.success) {
-      logger.error({ event: 'chat_response_malformed' });
-      throw AppError.aiUnavailable('We could not read the assistant reply. Please try again.');
-    }
+    const response = await answerChat({
+      message: input.message,
+      language,
+      history,
+      diagnosisContext: diagnosisContext
+        ? `${diagnosisContext.category} — ${diagnosisContext.ai_result?.top_diagnosis.name ?? 'no diagnosis yet'}`
+        : undefined,
+    });
 
-    // Persist both turns for premium history.
+    // Persist both turns so the thread survives and can be reviewed.
     await db(TABLES.CHAT_MESSAGES).insert([
       { user_id: userId, diagnosis_id: input.diagnosis_id ?? null, role: 'user', message: input.message },
-      { user_id: userId, diagnosis_id: input.diagnosis_id ?? null, role: 'assistant', message: parsed.data.response },
+      { user_id: userId, diagnosis_id: input.diagnosis_id ?? null, role: 'assistant', message: response },
     ]);
 
-    return parsed.data;
+    return {
+      message_id: `msg-${Date.now()}`,
+      response,
+      sources_consulted: [],
+      follow_up_suggestions: [],
+    };
   },
 
   async getHistory(

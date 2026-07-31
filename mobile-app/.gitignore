@@ -38,3 +38,6 @@ Thumbs.db
 
 # local dev file storage (storage.provider local driver)
 .storage/
+
+# AI provider benchmark inputs (your own photos)
+mobile-app/api/bench/
