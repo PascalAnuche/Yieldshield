@@ -11,6 +11,7 @@ import diagnosisRouter from './diagnosis/diagnosis.route';
 import filesRouter from './files/files.route';
 import notificationsRouter from './notifications/notifications.route';
 import paymentsRouter from './payments/payments.route';
+import remindersRouter from './reminders/reminders.route';
 import usersRouter from './users/users.route';
 
 const apiRouter = Router();
@@ -21,6 +22,7 @@ apiRouter.use('/diagnoses', diagnosisRouter);
 apiRouter.use('/files', filesRouter);
 apiRouter.use('/chat', chatRouter);
 apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/reminders', remindersRouter);
 apiRouter.use('/payments', paymentsRouter);
 
 export default apiRouter;

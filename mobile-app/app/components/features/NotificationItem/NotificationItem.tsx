@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Bell,
   CalendarClock,
+  ChevronRight,
   Leaf,
   RotateCcw,
   ShieldCheck,
@@ -20,6 +21,8 @@ import { translate } from '../../../utils/i18n';
 interface NotificationItemProps {
   readonly notification: Notification;
   readonly language?: Language;
+  /** Opening the notification. Omit to render a plain, non-interactive card. */
+  readonly onPress?: (notification: Notification) => void;
 }
 
 export const TYPE_ICON: Record<NotificationType, LucideIcon> = {
@@ -31,28 +34,64 @@ export const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   [NotificationType.SYSTEM]: CalendarClock,
 };
 
-/** A single alert card. The outbreak type is emphasised with a filled accent tile and a left
- *  border; other types use the soft primary tile. */
-export function NotificationItem({ notification, language = Language.EN }: NotificationItemProps) {
+/** A single notification card. The outbreak type is emphasised with a filled accent tile and a
+ *  left border; other types use the soft primary tile. Unread cards carry a dot. */
+export function NotificationItem({
+  notification,
+  language = Language.EN,
+  onPress,
+}: NotificationItemProps) {
   const isOutbreak = notification.type === NotificationType.OUTBREAK_ALERT;
   const icon = TYPE_ICON[notification.type] ?? Bell;
-  const title = translate(language, `alerts.type.${notification.type}`);
+  // A reminder-generated notification carries its own title; others fall back to the type name.
+  const title = notification.title ?? translate(language, `notifications.type.${notification.type}`);
+  const unread = !notification.is_read;
 
-  return (
-    <View
-      style={[styles.card, isOutbreak && styles.cardAccent]}
-      accessible
-      accessibilityLabel={`${title}. ${notification.message}`}
-    >
+  const inner = (
+    <>
       <View style={[styles.tile, isOutbreak ? styles.tileAccent : styles.tileSoft]}>
         <Icon icon={icon} size="sm" color={isOutbreak ? colors.grey[0] : colors.primary[600]} />
       </View>
       <View style={styles.body}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{notification.message}</Text>
+        <View style={styles.titleRow}>
+          {unread ? <View style={styles.unreadDot} /> : null}
+          <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={1}>
+            {title}
+          </Text>
+        </View>
+        <Text style={styles.message} numberOfLines={2}>
+          {notification.message}
+        </Text>
         <Text style={styles.meta}>{formatRelativeDate(notification.created_at, language)}</Text>
       </View>
-    </View>
+      {onPress ? <Icon icon={ChevronRight} size="sm" color={colors.grey[400]} /> : null}
+    </>
+  );
+
+  const label = `${unread ? 'Unread. ' : ''}${title}. ${notification.message}`;
+
+  if (!onPress) {
+    return (
+      <View style={[styles.card, isOutbreak && styles.cardAccent]} accessible accessibilityLabel={label}>
+        {inner}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={() => onPress(notification)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.card,
+        isOutbreak && styles.cardAccent,
+        unread && styles.cardUnread,
+        pressed && styles.cardPressed,
+      ]}
+    >
+      {inner}
+    </Pressable>
   );
 }
 
@@ -72,8 +111,13 @@ const styles = StyleSheet.create({
   tile: { width: 40, height: 40, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   tileAccent: { backgroundColor: colors.secondary[500] },
   tileSoft: { backgroundColor: colors.primary[100] },
+  cardUnread: { backgroundColor: colors.primary[50] },
+  cardPressed: { opacity: 0.7 },
   body: { flex: 1, gap: spacing[1] },
-  title: { ...typography.scale.titleSm, color: colors.grey[900] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  unreadDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.primary[600] },
+  title: { ...typography.scale.titleSm, color: colors.grey[900], flex: 1 },
+  titleUnread: { color: colors.grey[900] },
   message: { ...typography.scale.bodySm, color: colors.grey[600] },
   meta: { ...typography.scale.caption, color: colors.grey[400], marginTop: spacing[1] },
 });

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BellOff, ChevronLeft } from 'lucide-react-native';
+import { BellOff, CalendarClock, ChevronLeft } from 'lucide-react-native';
 
 import { colors, spacing, typography } from '@shared/tokens';
 
@@ -13,11 +13,17 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { useAppContext } from '../../store/AppContext';
 import { translate } from '../../utils/i18n';
 
-interface AlertsScreenProps {
+interface NotificationsScreenProps {
   readonly onBack: () => void;
+  readonly onOpen: (notificationId: string) => void;
+  readonly onOpenReminders: () => void;
 }
 
-export default function AlertsScreen({ onBack }: AlertsScreenProps) {
+export default function NotificationsScreen({
+  onBack,
+  onOpen,
+  onOpenReminders,
+}: NotificationsScreenProps) {
   const { language } = useAppContext();
   const { items, isLoading, refresh } = useNotifications();
 
@@ -37,7 +43,18 @@ export default function AlertsScreen({ onBack }: AlertsScreenProps) {
         <Text style={styles.backText}>{translate(language, 'common.back')}</Text>
       </Pressable>
 
-      <Text style={styles.title}>{translate(language, 'alerts.title')}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{translate(language, 'notifications.title')}</Text>
+        <Pressable
+          onPress={onOpenReminders}
+          accessibilityRole="button"
+          accessibilityLabel={translate(language, 'reminders.title')}
+          style={styles.remindersLink}
+        >
+          <Icon icon={CalendarClock} size="sm" color={colors.primary[600]} />
+          <Text style={styles.remindersLinkText}>{translate(language, 'reminders.title')}</Text>
+        </Pressable>
+      </View>
 
       {isLoading ? (
         <View style={styles.list}>
@@ -48,15 +65,20 @@ export default function AlertsScreen({ onBack }: AlertsScreenProps) {
       ) : items.length === 0 ? (
         <EmptyState
           icon={BellOff}
-          headline={translate(language, 'alerts.empty.headline')}
-          body={translate(language, 'alerts.empty.body')}
+          headline={translate(language, 'notifications.empty.headline')}
+          body={translate(language, 'notifications.empty.body')}
           actionLabel={translate(language, 'common.refresh')}
           onAction={() => void refresh()}
         />
       ) : (
         <View style={styles.list}>
           {items.map((notification) => (
-            <NotificationItem key={notification.id} notification={notification} language={language} />
+            <NotificationItem
+              key={notification.id}
+              notification={notification}
+              language={language}
+              onPress={() => onOpen(notification.id)}
+            />
           ))}
         </View>
       )}
@@ -69,6 +91,9 @@ const styles = StyleSheet.create({
   content: { gap: spacing[4], flexGrow: 1 },
   back: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], alignSelf: 'flex-start' },
   backText: { ...typography.scale.titleSm, color: colors.grey[700] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
   title: { ...typography.scale.h2, color: colors.grey[900] },
+  remindersLink: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
+  remindersLinkText: { ...typography.scale.titleSm, color: colors.primary[600] },
   list: { gap: spacing[3] },
 });

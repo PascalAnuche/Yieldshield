@@ -1,6 +1,15 @@
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Bell, ChevronRight, Mic, ScanLine, Search, TriangleAlert } from 'lucide-react-native';
+import {
+  Bell,
+  CalendarClock,
+  ChevronRight,
+  Mic,
+  Plus,
+  ScanLine,
+  Search,
+  TriangleAlert,
+} from 'lucide-react-native';
 
 import { DiagnosisCategory } from '@shared/constants/ENUMS';
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
@@ -8,47 +17,54 @@ import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { DiagnosisRow } from '../../components/features/DiagnosisRow/DiagnosisRow';
-import { TYPE_ICON } from '../../components/features/NotificationItem/NotificationItem';
 import { UsageMeter } from '../../components/features/UsageMeter/UsageMeter';
 import { useDiagnoses } from '../../hooks/useDiagnoses';
 import { useNotifications } from '../../hooks/useNotifications';
+import { useReminders } from '../../hooks/useReminders';
 import { useAppContext } from '../../store/AppContext';
 import { CATEGORIES, CATEGORY_META } from '../../utils/categoryMeta';
 import { firstNameFrom } from '../../utils/displayName';
+import { formatReminderDue } from '../../utils/formatDate';
+import { REMINDER_KIND_ICON } from '../../utils/reminderMeta';
 import { translate } from '../../utils/i18n';
 
 interface HomeScreenProps {
   readonly onStartDiagnosis: (category?: DiagnosisCategory) => void;
   readonly onOpenProfile: () => void;
-  readonly onOpenAlerts: () => void;
+  readonly onOpenNotifications: () => void;
   readonly onOpenChat: () => void;
   readonly onSeeAllHistory: () => void;
   readonly onOpenRecent: (diagnosisId: string) => void;
   readonly onUpgrade: () => void;
+  readonly onOpenReminders: () => void;
 }
 
 export default function HomeScreen({
   onStartDiagnosis,
   onOpenProfile,
-  onOpenAlerts,
+  onOpenNotifications,
   onOpenChat,
   onSeeAllHistory,
   onOpenRecent,
   onUpgrade,
+  onOpenReminders,
 }: HomeScreenProps) {
   const { user, language, notificationCount } = useAppContext();
   const { items, refresh } = useDiagnoses();
-  const { items: alerts, refresh: refreshAlerts } = useNotifications();
+  const { refresh: refreshNotifications } = useNotifications();
+  const { items: reminders, refresh: refreshReminders } = useReminders();
 
   useEffect(() => {
     void refresh();
-    void refreshAlerts();
-  }, [refresh, refreshAlerts]);
+    void refreshNotifications();
+    void refreshReminders();
+  }, [refresh, refreshNotifications, refreshReminders]);
 
   const firstName = firstNameFrom(user?.name);
   const initial = firstName.charAt(0).toUpperCase();
   const recent = items.slice(0, 3);
-  const reminders = alerts.slice(0, 4);
+  // Already sorted soonest-first by the API; the rail shows only what is nearly due.
+  const upcomingReminders = reminders.slice(0, 4);
 
   return (
     <Screen contentStyle={styles.content}>
@@ -72,9 +88,9 @@ export default function HomeScreen({
         </Pressable>
 
         <Pressable
-          onPress={onOpenAlerts}
+          onPress={onOpenNotifications}
           accessibilityRole="button"
-          accessibilityLabel={`${translate(language, 'alerts.title')}${notificationCount > 0 ? `, ${notificationCount} unread` : ''}`}
+          accessibilityLabel={`${translate(language, 'notifications.title')}${notificationCount > 0 ? `, ${notificationCount} unread` : ''}`}
           style={styles.bell}
         >
           <Icon icon={Bell} size="md" color={colors.grey[700]} />
@@ -141,51 +157,66 @@ export default function HomeScreen({
         })}
       </View>
 
-      {/* Reminders — horizontal rail of the latest alerts (tap for all) */}
-      {reminders.length > 0 ? (
-        <View style={styles.remindersSection}>
-          <View style={styles.recentHeader}>
-            <Text style={styles.sectionLabel}>{translate(language, 'home.reminders')}</Text>
-            <Pressable
-              onPress={onOpenAlerts}
-              accessibilityRole="button"
-              accessibilityLabel={translate(language, 'home.seeAll')}
-              style={styles.seeAll}
-            >
-              <Text style={styles.seeAllText}>{translate(language, 'home.seeAll')}</Text>
-              <Icon icon={ChevronRight} size="xs" color={colors.primary[600]} />
-            </Pressable>
-          </View>
+      {/* Reminders — the soonest care schedules, tap to open the full list */}
+      <View style={styles.remindersSection}>
+        <View style={styles.recentHeader}>
+          <Text style={styles.sectionLabel}>{translate(language, 'home.reminders')}</Text>
+          <Pressable
+            onPress={onOpenReminders}
+            accessibilityRole="button"
+            accessibilityLabel={translate(language, 'home.seeAll')}
+            style={styles.seeAll}
+          >
+            <Text style={styles.seeAllText}>{translate(language, 'home.seeAll')}</Text>
+            <Icon icon={ChevronRight} size="xs" color={colors.primary[600]} />
+          </Pressable>
+        </View>
+
+        {upcomingReminders.length === 0 ? (
+          // An invitation rather than an empty rail — this is where the feature is discovered.
+          <Pressable
+            onPress={onOpenReminders}
+            accessibilityRole="button"
+            accessibilityLabel={translate(language, 'reminders.add')}
+            style={styles.reminderEmpty}
+          >
+            <View style={styles.reminderIcon}>
+              <Icon icon={Plus} size="sm" color={colors.grey[600]} />
+            </View>
+            <Text style={styles.reminderEmptyText}>{translate(language, 'reminders.emptyRail')}</Text>
+          </Pressable>
+        ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reminderRow}>
-            {reminders.map((alert) => {
-              const AlertIcon = TYPE_ICON[alert.type] ?? Bell;
+            {upcomingReminders.map((reminder) => {
+              const ReminderIcon = REMINDER_KIND_ICON[reminder.kind] ?? CalendarClock;
               return (
                 <Pressable
-                  key={alert.id}
-                  onPress={onOpenAlerts}
+                  key={reminder.id}
+                  onPress={onOpenReminders}
                   accessibilityRole="button"
-                  accessibilityLabel={translate(language, `alerts.type.${alert.type}`)}
+                  accessibilityLabel={`${reminder.title}. ${formatReminderDue(reminder.due_at, language)}`}
                   style={styles.reminderCard}
                 >
                   <View style={styles.reminderIcon}>
-                    <Icon icon={AlertIcon} size="sm" color={colors.grey[600]} />
+                    <Icon icon={ReminderIcon} size="sm" color={colors.grey[600]} />
                   </View>
                   <Text style={styles.reminderTitle} numberOfLines={1}>
-                    {translate(language, `alerts.type.${alert.type}`)}
+                    {reminder.title}
                   </Text>
                   <Text style={styles.reminderBody} numberOfLines={2}>
-                    {alert.message}
+                    {formatReminderDue(reminder.due_at, language)}
+                    {reminder.subject ? ` · ${reminder.subject}` : ''}
                   </Text>
                 </Pressable>
               );
             })}
           </ScrollView>
-        </View>
-      ) : null}
+        )}
+      </View>
 
       {/* Outbreak notice — dark informational card; only the action chip carries brand color */}
       <Pressable
-        onPress={onOpenAlerts}
+        onPress={onOpenNotifications}
         accessibilityRole="button"
         accessibilityLabel={`${translate(language, 'home.outbreak.title')}. ${translate(language, 'home.outbreak.body')}`}
         style={styles.outbreak}
@@ -333,6 +364,17 @@ const styles = StyleSheet.create({
   catLabel: { ...typography.scale.caption, color: colors.grey[700], fontWeight: '600' },
 
   remindersSection: { gap: spacing[3] },
+  reminderEmpty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    padding: spacing[4],
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.surface.borderDefault,
+  },
+  reminderEmptyText: { ...typography.scale.bodySm, color: colors.grey[600], flex: 1 },
   reminderRow: { gap: spacing[3], paddingVertical: spacing[1] },
   reminderCard: {
     width: 200,

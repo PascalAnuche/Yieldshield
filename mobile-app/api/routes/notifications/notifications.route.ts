@@ -58,6 +58,22 @@ router.patch(
   })
 );
 
+/**
+ * GET /api/v1/notifications/:id — Read one in full. Auth: required. → 200 { notification }
+ * Opening a notification marks it read: that is what "opened" means, so it saves a second call.
+ */
+router.get(
+  '/:id',
+  requireAuth,
+  generalLimiter,
+  asyncHandler(async (req, res) => {
+    const userId = currentUser(req).id;
+    const notification = await notificationService.getById(req.params.id, userId);
+    if (!notification.is_read) await notificationService.markRead(notification.id, userId);
+    return sendSuccess(res, { ...notification, is_read: true });
+  })
+);
+
 /** PATCH /api/v1/notifications/:id/read — Mark one read. Auth: required. */
 router.patch(
   '/:id/read',

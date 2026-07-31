@@ -5,15 +5,15 @@ import { AccessTier, DiagnosisCategory } from '@shared/constants/ENUMS';
 import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
 import { colors } from '@shared/tokens';
 import type { ApiErrorBody } from '@shared/types/api.types';
+import type { Reminder } from '@shared/types/reminder.types';
 
 import { AnalysingView } from '../components/features/AnalysingView/AnalysingView';
 import { OfflineBanner } from '../components/features/OfflineBanner/OfflineBanner';
 import type { LocalImage } from '../components/features/ImageUploader/ImageUploader';
 import { Screen } from '../components/ui/Screen/Screen';
 import { useDiagnoses } from '../hooks/useDiagnoses';
-import { forgetUser, identify } from '../services/purchases.service';
 import { useNotifications } from '../hooks/useNotifications';
-import AlertsScreen from '../screens/alerts/AlertsScreen';
+import { forgetUser, identify } from '../services/purchases.service';
 import AuthFlow from '../screens/auth/AuthFlow';
 import ChatHistoryScreen from '../screens/chat/ChatHistoryScreen';
 import ChatScreen from '../screens/chat/ChatScreen';
@@ -22,8 +22,12 @@ import DiagnoseFormScreen from '../screens/diagnose/DiagnoseFormScreen';
 import DiagnosisResultScreen from '../screens/diagnose/DiagnosisResultScreen';
 import HistoryScreen from '../screens/history/HistoryScreen';
 import HomeScreen from '../screens/home/HomeScreen';
+import NotificationDetailScreen from '../screens/notifications/NotificationDetailScreen';
+import NotificationsScreen from '../screens/notifications/NotificationsScreen';
 import PaywallScreen from '../screens/paywall/PaywallScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import ReminderFormScreen from '../screens/reminders/ReminderFormScreen';
+import RemindersScreen from '../screens/reminders/RemindersScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import SetupFlow from '../screens/setup/SetupFlow';
 import { useAppContext } from '../store/AppContext';
@@ -46,6 +50,9 @@ export function RootNavigator() {
   const [tab, setTab] = useState<TabRoute>(TabRoute.HOME);
   const [stack, setStack] = useState<StackRoute>(StackRoute.TABS);
   const [diagnosisId, setDiagnosisId] = useState<string | null>(null);
+  const [notificationId, setNotificationId] = useState<string | null>(null);
+  // The reminder being edited; null means the form opens blank for a new one.
+  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   // The chat conversation being viewed (its own id; a diagnosis thread uses the diagnosis id).
   const [chatConversation, setChatConversation] = useState<{ id: string; diagnosisId: string | null } | null>(null);
 
@@ -57,7 +64,7 @@ export function RootNavigator() {
   // The snapped photo, shown on the analysing screen while the AI works.
   const [analysingUri, setAnalysingUri] = useState<string | null>(null);
 
-  // Load the alert count once the session is active so the Home-header bell reflects unread alerts.
+  // Load the unread count once the session is active so the Home-header bell reflects it.
   useEffect(() => {
     if (isAuthenticated && !needsProfileSetup) void refreshNotifications();
   }, [isAuthenticated, needsProfileSetup, refreshNotifications]);
@@ -141,9 +148,21 @@ export function RootNavigator() {
     [formCategory, draftSpecies, draftSymptoms, submit, openResult]
   );
 
-  const openAlerts = useCallback(() => setStack(StackRoute.ALERTS), []);
+  const openNotifications = useCallback(() => setStack(StackRoute.NOTIFICATIONS), []);
   const openProfile = useCallback(() => setStack(StackRoute.PROFILE), []);
   const openPaywall = useCallback(() => setStack(StackRoute.PAYWALL), []);
+  const openReminders = useCallback(() => setStack(StackRoute.REMINDERS), []);
+
+  const openNotificationDetail = useCallback((id: string) => {
+    setNotificationId(id);
+    setStack(StackRoute.NOTIFICATION_DETAIL);
+  }, []);
+
+  /** Null opens the form blank for a new reminder; a reminder opens it for editing. */
+  const openReminderForm = useCallback((reminder: Reminder | null) => {
+    setEditingReminder(reminder);
+    setStack(StackRoute.REMINDER_FORM);
+  }, []);
   const backToTabs = useCallback(() => setStack(StackRoute.TABS), []);
 
   const goToTab = useCallback((next: TabRoute) => {
@@ -191,11 +210,12 @@ export function RootNavigator() {
           <HomeScreen
             onStartDiagnosis={startDiagnosis}
             onOpenProfile={openProfile}
-            onOpenAlerts={openAlerts}
+            onOpenNotifications={openNotifications}
             onOpenChat={() => goToTab(TabRoute.CHAT)}
             onSeeAllHistory={() => goToTab(TabRoute.HISTORY)}
             onOpenRecent={openResult}
             onUpgrade={openPaywall}
+            onOpenReminders={openReminders}
           />
         );
       case TabRoute.HISTORY:
@@ -203,7 +223,7 @@ export function RootNavigator() {
       case TabRoute.CHAT:
         return <ChatHistoryScreen onOpen={openConversation} onNewChat={startNewChat} />;
       case TabRoute.SETTINGS:
-        return <SettingsScreen onOpenProfile={openProfile} onOpenAlerts={openAlerts} />;
+        return <SettingsScreen onOpenProfile={openProfile} onOpenNotifications={openNotifications} />;
     }
   };
 
@@ -243,8 +263,43 @@ export function RootNavigator() {
     if (stack === StackRoute.DIAGNOSIS_RESULT && diagnosisId !== null) {
       return <DiagnosisResultScreen diagnosisId={diagnosisId} onAskAi={openChatFor} onBack={backToTabs} />;
     }
-    if (stack === StackRoute.ALERTS) {
-      return <AlertsScreen onBack={backToTabs} />;
+    if (stack === StackRoute.NOTIFICATIONS) {
+      return (
+        <NotificationsScreen
+          onBack={backToTabs}
+          onOpen={openNotificationDetail}
+          onOpenReminders={openReminders}
+        />
+      );
+    }
+    if (stack === StackRoute.NOTIFICATION_DETAIL && notificationId !== null) {
+      return (
+        <NotificationDetailScreen
+          notificationId={notificationId}
+          onBack={openNotifications}
+          onOpenDiagnosis={openResult}
+          // Reading clears the badge, so pull the count again rather than guessing at it.
+          onRead={() => void refreshNotifications()}
+        />
+      );
+    }
+    if (stack === StackRoute.REMINDERS) {
+      return (
+        <RemindersScreen
+          onBack={backToTabs}
+          onCreate={() => openReminderForm(null)}
+          onEdit={openReminderForm}
+        />
+      );
+    }
+    if (stack === StackRoute.REMINDER_FORM) {
+      return (
+        <ReminderFormScreen
+          reminder={editingReminder}
+          onBack={openReminders}
+          onSaved={openReminders}
+        />
+      );
     }
     if (stack === StackRoute.PROFILE) {
       return <ProfileScreen onUpgrade={() => setStack(StackRoute.PAYWALL)} onBack={backToTabs} />;

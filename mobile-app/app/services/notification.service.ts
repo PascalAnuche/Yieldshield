@@ -13,6 +13,11 @@ export const notificationService = {
     return request('/notifications');
   },
 
+  /** Fetch one in full. The server marks it read as part of this call — opening *is* reading. */
+  async getById(id: string): Promise<ServiceResult<Notification>> {
+    return request(`/notifications/${id}`);
+  },
+
   async markRead(id: string): Promise<ServiceResult<{ id: string; is_read: boolean }>> {
     return request(`/notifications/${id}/read`, { method: 'PATCH' });
   },

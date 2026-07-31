@@ -77,33 +77,53 @@ const sampleSummary: DiagnosisSummary = {
 
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString();
 
+/** Preview data only — `body` is what the detail screen shows when one is opened. */
 const sampleNotifications: readonly Notification[] = [
   {
     id: 'mock-notif-1',
     type: NotificationType.OUTBREAK_ALERT,
+    title: 'Fall armyworm nearby',
     message: 'Fall armyworm reported near Kaduna. Check your maize this week.',
+    body:
+      'Extension officers have confirmed fall armyworm in several farms around Kaduna. Inspect the ' +
+      'whorls of young maize for ragged holes and moist sawdust-like frass. Treat early — larvae are ' +
+      'far easier to control before they burrow deep into the whorl.',
     is_read: false,
+    reminder_id: null,
+    diagnosis_id: null,
     created_at: hoursAgo(1),
   },
   {
     id: 'mock-notif-2',
     type: NotificationType.VACCINATION_REMINDER,
+    title: 'PPR vaccine due',
     message: 'Your goats are due for the PPR vaccine.',
+    body: 'Peste des petits ruminants spreads quickly in a mixed herd. Ask your vet about vaccinating the whole flock together.',
     is_read: false,
+    reminder_id: null,
+    diagnosis_id: null,
     created_at: hoursAgo(6),
   },
   {
     id: 'mock-notif-3',
     type: NotificationType.TREATMENT_FOLLOWUP,
+    title: 'How is the treatment going?',
     message: 'How is the maize treatment going? Log the outcome.',
+    body: 'Recording whether a treatment worked helps the assistant give better advice next time.',
     is_read: true,
+    reminder_id: null,
+    diagnosis_id: null,
     created_at: hoursAgo(48),
   },
   {
     id: 'mock-notif-4',
     type: NotificationType.SEASONAL,
+    title: 'Rainy season is coming',
     message: 'Rainy season starts soon — prepare drainage for your beds.',
+    body: 'Standing water invites root rot and fungal disease. Clear channels between beds before the first heavy rains.',
     is_read: true,
+    reminder_id: null,
+    diagnosis_id: null,
     created_at: hoursAgo(72),
   },
 ];

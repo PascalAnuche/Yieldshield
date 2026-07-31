@@ -1,7 +1,8 @@
 /**
  * Navigation route definitions. The bottom nav mirrors the product design: four labelled tabs
  * (Home, History, Ask AI, Settings) plus a raised centre Diagnose action (.agent/rules/component-rules.md).
- * Alerts open from the Home-header bell, Profile from the header avatar; both live on the stack.
+ * Notifications open from the Home-header bell, Profile from the header avatar; both live on the
+ * stack, as do reminders (reached from the notifications screen and the Home rail).
  */
 
 export enum TabRoute {
@@ -17,7 +18,10 @@ export enum StackRoute {
   CAMERA = 'camera',
   ANALYSING = 'analysing',
   DIAGNOSIS_RESULT = 'diagnosis_result',
-  ALERTS = 'alerts',
+  NOTIFICATIONS = 'notifications',
+  NOTIFICATION_DETAIL = 'notification_detail',
+  REMINDERS = 'reminders',
+  REMINDER_FORM = 'reminder_form',
   PROFILE = 'profile',
   CHAT_THREAD = 'chat_thread',
   ONBOARDING = 'onboarding',

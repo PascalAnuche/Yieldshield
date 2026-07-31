@@ -12,6 +12,8 @@ import type {
   ImageUploadStatus,
   Language,
   NotificationType,
+  ReminderKind,
+  ReminderRepeat,
   TreatmentOutcome,
   UserRole,
 } from '@shared/constants/ENUMS';
@@ -29,6 +31,7 @@ export const TABLES = {
   SUBSCRIPTIONS: 'subscriptions',
   PAYMENT_EVENTS: 'payment_events',
   CHAT_MESSAGES: 'chat_messages',
+  REMINDERS: 'reminders',
 } as const;
 
 export interface ChatMessageRow {
@@ -93,9 +96,29 @@ export interface NotificationRow {
   id: string;
   user_id: string;
   type: NotificationType;
+  title: string | null;
   message: string;
+  body: string | null;
   is_read: boolean;
+  reminder_id: string | null;
+  diagnosis_id: string | null;
   created_at: string;
+}
+
+export interface ReminderRow {
+  id: string;
+  user_id: string;
+  title: string;
+  subject: string | null;
+  notes: string | null;
+  kind: ReminderKind;
+  repeat: ReminderRepeat;
+  due_at: string;
+  last_fired_at: string | null;
+  is_active: boolean;
+  diagnosis_id: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface NotificationPreferencesRow {

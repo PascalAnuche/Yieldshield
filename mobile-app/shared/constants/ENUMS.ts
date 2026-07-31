@@ -50,6 +50,25 @@ export enum ImageUploadStatus {
   FAILED = 'failed',
 }
 
+/** What a reminder is for. Drives its icon and default copy. */
+export enum ReminderKind {
+  MEDICATION = 'medication',
+  VACCINATION = 'vaccination',
+  FEEDING = 'feeding',
+  WATERING = 'watering',
+  TREATMENT = 'treatment',
+  CHECKUP = 'checkup',
+}
+
+/** How often a reminder comes back round. `ONCE` fires a single time, then deactivates. */
+export enum ReminderRepeat {
+  ONCE = 'once',
+  DAILY = 'daily',
+  WEEKLY = 'weekly',
+  FORTNIGHTLY = 'fortnightly',
+  MONTHLY = 'monthly',
+}
+
 export enum NotificationType {
   OUTBREAK_ALERT = 'outbreak_alert',
   VACCINATION_REMINDER = 'vaccination_reminder',

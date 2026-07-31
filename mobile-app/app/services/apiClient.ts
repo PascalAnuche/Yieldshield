@@ -38,7 +38,14 @@ const networkError: ApiErrorBody = {
 
 /** Domains that talk to the real backend while the rest of the app is still on mock preview data.
  *  Auth is integrated first; widen this as each domain's backend lands. */
-const INTEGRATED_PREFIXES = ['/auth', '/diagnoses', '/users', '/payments'];
+const INTEGRATED_PREFIXES = [
+  '/auth',
+  '/diagnoses',
+  '/users',
+  '/payments',
+  '/notifications',
+  '/reminders',
+];
 
 const isIntegrated = (path: string): boolean =>
   INTEGRATED_PREFIXES.some((prefix) => path.startsWith(prefix));

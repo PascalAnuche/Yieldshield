@@ -25,7 +25,7 @@ import type { Language } from '@shared/constants/ENUMS';
 
 interface SettingsScreenProps {
   readonly onOpenProfile: () => void;
-  readonly onOpenAlerts: () => void;
+  readonly onOpenNotifications: () => void;
 }
 
 const LANGUAGE_LABEL: Record<string, string> = {
@@ -63,7 +63,7 @@ function SettingsRow({ icon, label, value, onPress }: RowProps) {
 
 /** Settings tab: account shortcuts, preferences, legal, and sign out. Neutral throughout —
  *  brand color is reserved for primary actions elsewhere in the app. */
-export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: SettingsScreenProps) {
+export default function SettingsScreen({ onOpenProfile, onOpenNotifications }: SettingsScreenProps) {
   const { user, language } = useAppContext();
   const { signOut } = useAuth();
   const { changeLanguage } = useProfile();
@@ -109,7 +109,7 @@ export default function SettingsScreen({ onOpenProfile, onOpenAlerts }: Settings
           <View style={styles.divider} />
           <SettingsRow icon={Languages} label={translate(language, 'profile.language')} value={LANGUAGE_LABEL[language] ?? 'English'} onPress={() => setLanguageOpen(true)} />
           <View style={styles.divider} />
-          <SettingsRow icon={Bell} label={translate(language, 'settings.notifications')} onPress={onOpenAlerts} />
+          <SettingsRow icon={Bell} label={translate(language, 'settings.notifications')} onPress={onOpenNotifications} />
         </View>
 
         {/* Legal */}

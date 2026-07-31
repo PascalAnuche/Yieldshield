@@ -13,6 +13,8 @@ import {
   type NotificationPreferencesRow,
   type NotificationRow,
 } from '../models/tables';
+import { AppError } from '../utils/AppError';
+import { reminderService } from './reminder.service';
 
 const DEFAULT_PREFERENCES: NotificationPreferences = {
   outbreak_alert: true,
@@ -27,8 +29,12 @@ function toNotification(row: NotificationRow): Notification {
   return {
     id: row.id,
     type: row.type,
+    title: row.title,
     message: row.message,
+    body: row.body,
     is_read: row.is_read,
+    reminder_id: row.reminder_id,
+    diagnosis_id: row.diagnosis_id,
     created_at: row.created_at,
   };
 }
@@ -51,6 +57,10 @@ export const notificationService = {
     perPage: number,
     isRead?: boolean
   ): Promise<{ data: Notification[]; meta: PaginationMeta }> {
+    // Turn any now-due reminders into notifications first, so opening this list is what surfaces
+    // them. Cheap when nothing is due, and it removes the need for a scheduler on sleeping hosting.
+    await reminderService.materialiseDue(userId);
+
     const base = db<NotificationRow>(TABLES.NOTIFICATIONS).where({ user_id: userId });
     if (isRead !== undefined) base.andWhere({ is_read: isRead });
 
@@ -67,6 +77,15 @@ export const notificationService = {
       data: rows.map(toNotification),
       meta: { page, per_page: perPage, total, total_pages: Math.max(1, Math.ceil(total / perPage)) },
     };
+  },
+
+  /** One notification, scoped to its owner. Opening it is what marks it read — see the route. */
+  async getById(notificationId: string, userId: string): Promise<Notification> {
+    const row = await db<NotificationRow>(TABLES.NOTIFICATIONS)
+      .where({ id: notificationId, user_id: userId })
+      .first();
+    if (!row) throw AppError.notFound('We could not find that notification.');
+    return toNotification(row);
   },
 
   async markRead(notificationId: string, userId: string): Promise<{ id: string; is_read: boolean }> {
