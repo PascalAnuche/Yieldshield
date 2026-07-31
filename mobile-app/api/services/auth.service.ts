@@ -21,6 +21,7 @@ import type {
 import { loadConfig } from '../config/env';
 import { db } from '../db/knex';
 import { TABLES, type UserRow } from '../models/tables';
+import { notificationService } from './notification.service';
 import { AppError } from '../utils/AppError';
 import { generateOtp, randomToken, safeEqual, sha256 } from '../utils/crypto';
 import { logger } from '../utils/logger';
@@ -156,6 +157,8 @@ export const authService = {
       .returning('*');
 
     await db(TABLES.NOTIFICATION_PREFERENCES).insert({ user_id: row.id });
+    // A few starter notifications, so the screen has something in it on the first visit.
+    await notificationService.seedStarters(row.id, row.language);
 
     return { tokens: await issueTokens(row), user: toAuthUser(row), isNewUser: true };
   },
@@ -247,6 +250,8 @@ export const authService = {
       .returning('*');
 
     await db(TABLES.NOTIFICATION_PREFERENCES).insert({ user_id: row.id });
+    // A few starter notifications, so the screen has something in it on the first visit.
+    await notificationService.seedStarters(row.id, row.language);
 
     return { tokens: await issueTokens(row), user: toAuthUser(row), isNewUser: true };
   },
@@ -278,6 +283,8 @@ export const authService = {
       .returning('*');
 
     await db(TABLES.NOTIFICATION_PREFERENCES).insert({ user_id: row.id });
+    // A few starter notifications, so the screen has something in it on the first visit.
+    await notificationService.seedStarters(row.id, row.language);
     await dispatchOtp(input.phone_or_email);
 
     return { userId: row.id };

@@ -86,7 +86,6 @@ export function NotificationItem({
       style={({ pressed }) => [
         styles.card,
         isOutbreak && styles.cardAccent,
-        unread && styles.cardUnread,
         pressed && styles.cardPressed,
       ]}
     >
@@ -111,12 +110,14 @@ const styles = StyleSheet.create({
   tile: { width: 40, height: 40, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   tileAccent: { backgroundColor: colors.secondary[500] },
   tileSoft: { backgroundColor: colors.primary[100] },
-  cardUnread: { backgroundColor: colors.primary[50] },
+  // Unread is carried by the dot and the darker title alone. Tinting the card was brand amber on
+  // every row while everything was unread, which read as decoration and buried the one that wasn't.
   cardPressed: { opacity: 0.7 },
   body: { flex: 1, gap: spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   unreadDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.primary[600] },
-  title: { ...typography.scale.titleSm, color: colors.grey[900], flex: 1 },
+  // Read titles sit back a shade so an unread one stands out without needing colour.
+  title: { ...typography.scale.titleSm, color: colors.grey[600], flex: 1 },
   titleUnread: { color: colors.grey[900] },
   message: { ...typography.scale.bodySm, color: colors.grey[600] },
   meta: { ...typography.scale.caption, color: colors.grey[400], marginTop: spacing[1] },

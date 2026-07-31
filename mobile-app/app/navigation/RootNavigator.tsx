@@ -271,11 +271,7 @@ export function RootNavigator() {
     }
     if (stack === StackRoute.NOTIFICATIONS) {
       return (
-        <NotificationsScreen
-          onBack={backToTabs}
-          onOpen={openNotificationDetail}
-          onOpenReminders={openReminders}
-        />
+        <NotificationsScreen onBack={backToTabs} onOpen={openNotificationDetail} />
       );
     }
     if (stack === StackRoute.NOTIFICATION_DETAIL && notificationId !== null) {

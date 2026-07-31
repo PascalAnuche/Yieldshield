@@ -3,16 +3,21 @@
  * created at registration; this service upserts defensively for older accounts.
  */
 
+import { Language } from '@shared/constants/ENUMS';
 import type { PaginationMeta } from '@shared/types/api.types';
 import type { Notification, NotificationPreferences } from '@shared/types/notification.types';
 import type { NotificationPreferencesInput } from '@shared/validation/user.validation';
 
+import { starterNotificationsFor } from '../constants/STARTER_NOTIFICATIONS';
 import { db } from '../db/knex';
 import {
   TABLES,
   type NotificationPreferencesRow,
   type NotificationRow,
+  type UserRow,
 } from '../models/tables';
+
+const DEFAULT_LANGUAGE = Language.EN;
 import { AppError } from '../utils/AppError';
 import { reminderService } from './reminder.service';
 
@@ -57,6 +62,11 @@ export const notificationService = {
     perPage: number,
     isRead?: boolean
   ): Promise<{ data: Notification[]; meta: PaginationMeta }> {
+    // Backfill accounts created before starters existed, so nobody is left with a permanently
+    // empty screen. The guard inside makes this a no-op once an account has any notification.
+    const user = await db<UserRow>(TABLES.USERS).where({ id: userId }).first();
+    await this.seedStarters(userId, user?.language ?? DEFAULT_LANGUAGE);
+
     // Turn any now-due reminders into notifications first, so opening this list is what surfaces
     // them. Cheap when nothing is due, and it removes the need for a scheduler on sleeping hosting.
     await reminderService.materialiseDue(userId);
@@ -77,6 +87,34 @@ export const notificationService = {
       data: rows.map(toNotification),
       meta: { page, per_page: perPage, total, total_pages: Math.max(1, Math.ceil(total / perPage)) },
     };
+  },
+
+  /**
+   * Give a new account a few notifications so the screen is populated from the first visit.
+   *
+   * Guarded on the account having none, so calling it twice cannot duplicate — which also lets it
+   * backfill an account created before this existed.
+   */
+  async seedStarters(userId: string, language: Language): Promise<number> {
+    const [row] = await db(TABLES.NOTIFICATIONS)
+      .where({ user_id: userId })
+      .count<{ count: string }[]>('* as count');
+    if (Number(row?.count ?? 0) > 0) return 0;
+
+    const starters = starterNotificationsFor(language);
+    await db(TABLES.NOTIFICATIONS).insert(
+      starters.map((starter) => ({
+        user_id: userId,
+        type: starter.type,
+        title: starter.title,
+        message: starter.message,
+        body: starter.body,
+        // Staggered so the list reads as a history rather than three items posted at once.
+        created_at: new Date(Date.now() - starter.ageMinutes * 60_000).toISOString(),
+      }))
+    );
+
+    return starters.length;
   },
 
   /** One notification, scoped to its owner. Opening it is what marks it read — see the route. */
