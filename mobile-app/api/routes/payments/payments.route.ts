@@ -46,6 +46,22 @@ router.post(
   })
 );
 
+/**
+ * POST /api/v1/payments/store/sync — Confirm an App Store / Play Store purchase. Auth: required.
+ *
+ * Called after a native purchase completes and by "Restore purchases". The server asks RevenueCat
+ * whether the entitlement is genuinely held — the client's word is never enough to grant a tier.
+ */
+router.post(
+  '/store/sync',
+  requireAuth,
+  generalLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await paymentService.syncStorePurchase(currentUser(req).id);
+    return sendSuccess(res, result);
+  })
+);
+
 /** GET /api/v1/payments/subscription — Current subscription status. Auth: required. */
 router.get(
   '/subscription',

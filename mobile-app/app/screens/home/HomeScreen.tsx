@@ -9,6 +9,7 @@ import { Icon } from '../../components/ui/Icon/Icon';
 import { Screen } from '../../components/ui/Screen/Screen';
 import { DiagnosisRow } from '../../components/features/DiagnosisRow/DiagnosisRow';
 import { TYPE_ICON } from '../../components/features/NotificationItem/NotificationItem';
+import { UsageMeter } from '../../components/features/UsageMeter/UsageMeter';
 import { useDiagnoses } from '../../hooks/useDiagnoses';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useAppContext } from '../../store/AppContext';
@@ -23,6 +24,7 @@ interface HomeScreenProps {
   readonly onOpenChat: () => void;
   readonly onSeeAllHistory: () => void;
   readonly onOpenRecent: (diagnosisId: string) => void;
+  readonly onUpgrade: () => void;
 }
 
 export default function HomeScreen({
@@ -32,6 +34,7 @@ export default function HomeScreen({
   onOpenChat,
   onSeeAllHistory,
   onOpenRecent,
+  onUpgrade,
 }: HomeScreenProps) {
   const { user, language, notificationCount } = useAppContext();
   const { items, refresh } = useDiagnoses();
@@ -92,6 +95,9 @@ export default function HomeScreen({
         </Text>
         <Icon icon={Mic} size="sm" color={colors.grey[400]} />
       </Pressable>
+
+      {/* Remaining allowance — sits above the scan CTA so the limit is known before it bites */}
+      <UsageMeter onUpgrade={onUpgrade} />
 
       {/* Primary action — the one loud brand moment on the page */}
       <Pressable

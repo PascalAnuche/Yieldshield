@@ -13,6 +13,7 @@ import {
 import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
 import { classifyConfidence, ConfidenceLevel } from '@shared/constants/CONFIDENCE_THRESHOLDS';
 import { ACCEPTED_IMAGE_MIME_TYPES, type AcceptedImageMimeType } from '@shared/constants/UPLOAD';
+import { limitsFor } from '@shared/constants/USAGE_LIMITS';
 import type { PaginationMeta } from '@shared/types/api.types';
 import type { Diagnosis, DiagnosisSummary } from '@shared/types/diagnosis.types';
 import type { CreateDiagnosisInput, ListDiagnosesInput } from '@shared/validation/diagnosis.validation';
@@ -23,9 +24,7 @@ import { AppError } from '../utils/AppError';
 import { verifyImageHeader } from '../utils/crypto';
 import { analyzeImages } from './providers/ai.provider';
 import { getSignedUrl, uploadImage } from './providers/storage.provider';
-
-const FREE_MONTHLY_LIMIT = 10;
-const FREE_HISTORY_DAYS = 30;
+import { usageService } from './usage.service';
 
 interface UploadedFile {
   readonly buffer: Buffer;
@@ -37,11 +36,6 @@ interface CreateArgs {
   readonly tier: AccessTier;
   readonly body: CreateDiagnosisInput;
   readonly files: readonly UploadedFile[];
-}
-
-function startOfMonthIso(): string {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 }
 
 function toDiagnosis(row: DiagnosisRow, images: readonly ImageRow[]): Diagnosis {
@@ -82,19 +76,9 @@ export const diagnosisService = {
       }
     }
 
-    // Free tier: 10 diagnoses per calendar month.
-    if (tier === AccessTier.FREE) {
-      const [{ count }] = await db(TABLES.DIAGNOSES)
-        .where({ user_id: userId })
-        .andWhere('created_at', '>=', startOfMonthIso())
-        .count<{ count: string }[]>('* as count');
-      if (Number(count) >= FREE_MONTHLY_LIMIT) {
-        throw new AppError(
-          ApiErrorCode.DIAGNOSIS_LIMIT_REACHED,
-          'You have reached your 10 free diagnoses this month. Upgrade to Premium for unlimited diagnoses.'
-        );
-      }
-    }
+    // Every tier has a monthly allowance — premium's is a high fair-use ceiling rather than
+    // "unlimited", so one runaway account cannot outspend its own subscription.
+    await usageService.assertDiagnosisAllowed(userId, tier);
 
     const user = await db<UserRow>(TABLES.USERS).where({ id: userId }).first();
     const language = user?.language ?? Language.EN;
@@ -178,8 +162,9 @@ export const diagnosisService = {
   ): Promise<{ data: DiagnosisSummary[]; meta: PaginationMeta }> {
     const base = db<DiagnosisRow>(TABLES.DIAGNOSES).where({ user_id: userId });
 
-    if (tier === AccessTier.FREE) {
-      const cutoff = new Date(Date.now() - FREE_HISTORY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    const historyDays = limitsFor(tier).historyDays;
+    if (historyDays !== null) {
+      const cutoff = new Date(Date.now() - historyDays * 24 * 60 * 60 * 1000).toISOString();
       base.andWhere('created_at', '>=', cutoff);
     }
     if (filters.category) base.andWhere({ category: filters.category });

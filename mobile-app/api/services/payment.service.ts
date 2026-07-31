@@ -7,12 +7,14 @@
 
 import { AccessTier, NotificationType } from '@shared/constants/ENUMS';
 
+import { loadConfig } from '../config/env';
 import { db } from '../db/knex';
 import { PAYMENT_PLANS, PaymentPlanId, PaymentProcessor } from '../constants/PAYMENT_PLANS';
 import { TABLES, type SubscriptionRow, type UserRow } from '../models/tables';
 import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 import * as paystack from './providers/paystack.provider';
+import * as revenuecat from './providers/revenuecat.provider';
 import * as stripe from './providers/stripe.provider';
 
 interface InitiateArgs {
@@ -35,6 +37,34 @@ enum SubscriptionAction {
   PAYMENT_FAILED = 'payment_failed',
   DISPUTE = 'dispute',
   IGNORE = 'ignore',
+}
+
+/**
+ * RevenueCat lifecycle → our subscription actions.
+ *
+ * CANCELLATION means auto-renew was switched off, not that access ended — the user keeps premium
+ * until EXPIRATION arrives. Downgrading on CANCELLATION would cut off someone who has already paid
+ * for the rest of the period.
+ */
+function normalizeRevenueCatEvent(type: revenuecat.RevenueCatEventType): SubscriptionAction {
+  switch (type) {
+    case 'INITIAL_PURCHASE':
+    case 'NON_RENEWING_PURCHASE':
+    case 'PRODUCT_CHANGE':
+    case 'TRANSFER':
+      return SubscriptionAction.ACTIVATE;
+    case 'RENEWAL':
+    case 'UNCANCELLATION':
+      return SubscriptionAction.RENEW;
+    case 'CANCELLATION':
+      return SubscriptionAction.CANCEL_AT_PERIOD_END;
+    case 'EXPIRATION':
+      return SubscriptionAction.EXPIRE;
+    case 'BILLING_ISSUE':
+      return SubscriptionAction.PAYMENT_FAILED;
+    default:
+      return SubscriptionAction.IGNORE;
+  }
 }
 
 function normalizeEvent(eventType: string): SubscriptionAction {
@@ -65,6 +95,13 @@ function normalizeEvent(eventType: string): SubscriptionAction {
       return SubscriptionAction.IGNORE;
   }
 }
+
+/**
+ * users.id is a uuid column, so querying it with a non-uuid string makes Postgres raise rather
+ * than return no rows. RevenueCat legitimately sends non-uuid ids — `$RCAnonymousID:…` for a
+ * purchase made before the app called logIn() — and an unhandled 500 would make it retry forever.
+ */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function setTier(userId: string, tier: AccessTier): Promise<void> {
   await db(TABLES.USERS).where({ id: userId }).update({ tier, updated_at: new Date().toISOString() });
@@ -171,6 +208,120 @@ export const paymentService = {
     }
     await upsertSubscription(userId, { cancel_at_period_end: true });
     return { subscription_end: sub.current_period_end };
+  },
+
+  /**
+   * Confirm a store purchase the app just completed, by asking RevenueCat directly.
+   *
+   * The client tells us *that* it bought something; this checks with RevenueCat whether the
+   * entitlement is actually held before granting anything. Also doubles as "Restore purchases"
+   * and as a self-heal if a webhook was never delivered.
+   */
+  async syncStorePurchase(userId: string): Promise<{
+    tier: AccessTier;
+    subscription_end: string | null;
+  }> {
+    const entitlementId = loadConfig().REVENUECAT_ENTITLEMENT_ID;
+    const entitlement = await revenuecat.getEntitlement(userId, entitlementId);
+
+    if (!entitlement.active) {
+      // Not an error: "restore" with nothing to restore is a normal outcome.
+      logger.info({ event: 'store_purchase_sync_inactive', userId });
+      return { tier: AccessTier.FREE, subscription_end: null };
+    }
+
+    await setTier(userId, AccessTier.PREMIUM);
+    await upsertSubscription(userId, {
+      processor: PaymentProcessor.REVENUECAT,
+      processor_reference: entitlement.productId,
+      status: 'active',
+      current_period_end: entitlement.expiresAt,
+      cancel_at_period_end: false,
+    });
+
+    logger.info({ event: 'store_purchase_synced', userId, expiresAt: entitlement.expiresAt });
+    return { tier: AccessTier.PREMIUM, subscription_end: entitlement.expiresAt };
+  },
+
+  /**
+   * Process a RevenueCat webhook idempotently. The Authorization secret must already be verified
+   * by the caller. `app_user_id` is our own user id, set by Purchases.logIn() in the app.
+   */
+  async handleStoreWebhook(rawBody: Buffer): Promise<WebhookResult> {
+    let payload: unknown;
+    try {
+      payload = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      logger.warn({ event: 'store_webhook_unparseable' });
+      return { handled: false };
+    }
+
+    const event = revenuecat.parseEvent(payload);
+    if (!event) {
+      logger.warn({ event: 'store_webhook_unrecognised' });
+      return { handled: false };
+    }
+
+    // Idempotency: RevenueCat retries until it gets a 2xx, so repeats are expected.
+    const seen = await db(TABLES.PAYMENT_EVENTS).where({ processor_event_id: event.id }).first();
+    if (seen) return { handled: true };
+
+    // app_user_id is our users.id only if the app called logIn; an anonymous id won't match a row.
+    const user =
+      event.appUserId && UUID_PATTERN.test(event.appUserId)
+        ? await db<UserRow>(TABLES.USERS).where({ id: event.appUserId }).first()
+        : undefined;
+    const userId = user?.id ?? null;
+
+    // Recorded and acknowledged rather than retried: the event is real, we just can't attribute
+    // it. A later sync from the signed-in app reconciles the entitlement.
+    if (!userId && event.appUserId) {
+      logger.warn({ event: 'store_webhook_unknown_user', appUserId: event.appUserId, type: event.type });
+    }
+
+    if (userId) {
+      switch (normalizeRevenueCatEvent(event.type)) {
+        case SubscriptionAction.ACTIVATE:
+        case SubscriptionAction.RENEW:
+          await setTier(userId, AccessTier.PREMIUM);
+          await upsertSubscription(userId, {
+            processor: PaymentProcessor.REVENUECAT,
+            processor_reference: event.productId,
+            status: 'active',
+            current_period_end: event.expiresAt,
+            cancel_at_period_end: false,
+          });
+          break;
+        case SubscriptionAction.CANCEL_AT_PERIOD_END:
+          // Auto-renew off — access continues until EXPIRATION, so tier is untouched here.
+          await upsertSubscription(userId, { cancel_at_period_end: true });
+          break;
+        case SubscriptionAction.EXPIRE:
+          await setTier(userId, AccessTier.FREE);
+          await upsertSubscription(userId, { status: 'expired' });
+          break;
+        case SubscriptionAction.PAYMENT_FAILED:
+          await db(TABLES.NOTIFICATIONS).insert({
+            user_id: userId,
+            type: NotificationType.SYSTEM,
+            message: 'There was a problem billing your subscription. Please check your payment method.',
+          });
+          break;
+        default:
+          break;
+      }
+    }
+
+    await db(TABLES.PAYMENT_EVENTS).insert({
+      processor: PaymentProcessor.REVENUECAT,
+      processor_event_id: event.id,
+      processor_reference: event.productId,
+      event_type: event.type,
+      user_id: userId,
+      status: 'processed',
+    });
+
+    return { handled: true };
   },
 
   /** Process a verified webhook event idempotently. Signature must already be verified by caller. */

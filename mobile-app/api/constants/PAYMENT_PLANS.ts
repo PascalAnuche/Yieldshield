@@ -6,6 +6,8 @@
 export enum PaymentProcessor {
   PAYSTACK = 'paystack',
   STRIPE = 'stripe',
+  /** App Store / Play Store billing, brokered by RevenueCat. */
+  REVENUECAT = 'revenuecat',
 }
 
 export enum PaymentPlanId {

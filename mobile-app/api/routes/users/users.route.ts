@@ -9,6 +9,7 @@ import { updateUserSchema } from '@shared/validation/user.validation';
 import { requireAuth } from '../../middleware/auth';
 import { generalLimiter } from '../../middleware/rateLimiter';
 import { validate } from '../../middleware/validate';
+import { usageService } from '../../services/usage.service';
 import { userService } from '../../services/user.service';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { currentUser } from '../../utils/currentUser';
@@ -36,6 +37,23 @@ router.patch(
   asyncHandler(async (req, res) => {
     const user = await userService.update(currentUser(req).id, req.body);
     return sendSuccess(res, user);
+  })
+);
+
+/**
+ * GET /api/v1/users/usage — This month's allowance and consumption. Auth: required.
+ * Lets the app warn before a limit is hit rather than failing the request that crosses it.
+ * → 200 { tier, diagnoses: {used,limit,remaining}, chat: {...}, resets_at }
+ */
+router.get(
+  '/usage',
+  requireAuth,
+  generalLimiter,
+  asyncHandler(async (req, res) => {
+    // Read the stored tier rather than the token claim, which is stale right after an upgrade.
+    const user = await userService.getById(currentUser(req).id);
+    const usage = await usageService.summary(user.id, user.tier);
+    return sendSuccess(res, usage);
   })
 );
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { DiagnosisCategory } from '@shared/constants/ENUMS';
+import { AccessTier, DiagnosisCategory } from '@shared/constants/ENUMS';
 import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
 import { colors } from '@shared/tokens';
 import type { ApiErrorBody } from '@shared/types/api.types';
@@ -11,6 +11,7 @@ import { OfflineBanner } from '../components/features/OfflineBanner/OfflineBanne
 import type { LocalImage } from '../components/features/ImageUploader/ImageUploader';
 import { Screen } from '../components/ui/Screen/Screen';
 import { useDiagnoses } from '../hooks/useDiagnoses';
+import { forgetUser, identify } from '../services/purchases.service';
 import { useNotifications } from '../hooks/useNotifications';
 import AlertsScreen from '../screens/alerts/AlertsScreen';
 import AuthFlow from '../screens/auth/AuthFlow';
@@ -21,6 +22,7 @@ import DiagnoseFormScreen from '../screens/diagnose/DiagnoseFormScreen';
 import DiagnosisResultScreen from '../screens/diagnose/DiagnosisResultScreen';
 import HistoryScreen from '../screens/history/HistoryScreen';
 import HomeScreen from '../screens/home/HomeScreen';
+import PaywallScreen from '../screens/paywall/PaywallScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import SetupFlow from '../screens/setup/SetupFlow';
@@ -36,7 +38,8 @@ import { BottomNav } from './BottomNav';
  * swap in React Navigation; the route contracts in types/navigation.types.ts stay the same.)
  */
 export function RootNavigator() {
-  const { isAuthenticated, needsProfileSetup, isOffline, language, setNotificationCount } = useAppContext();
+  const { user, isAuthenticated, needsProfileSetup, isOffline, language, setNotificationCount, setTier } =
+    useAppContext();
   const { unreadCount, refresh: refreshNotifications } = useNotifications();
   const { submit } = useDiagnoses();
 
@@ -58,6 +61,15 @@ export function RootNavigator() {
   useEffect(() => {
     if (isAuthenticated && !needsProfileSetup) void refreshNotifications();
   }, [isAuthenticated, needsProfileSetup, refreshNotifications]);
+
+  // Tell the store SDK who this is, so purchase events carry our user id as `app_user_id` — that
+  // is what lets the webhook find the account. Keyed on the id so every sign-in path is covered,
+  // including a restored session. No-ops where in-app purchase is unavailable.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (userId) void identify(userId);
+    else void forgetUser();
+  }, [userId]);
 
   useEffect(() => {
     setNotificationCount(unreadCount);
@@ -99,7 +111,7 @@ export function RootNavigator() {
       setAnalysingUri(image.uri);
       setStack(StackRoute.ANALYSING);
       const MIN_ANALYSIS_MS = 6000;
-      const [diagnosis] = await Promise.all([
+      const [result] = await Promise.all([
         submit(
           {
             category: formCategory,
@@ -110,18 +122,28 @@ export function RootNavigator() {
         ),
         new Promise((resolve) => setTimeout(resolve, MIN_ANALYSIS_MS)),
       ]);
-      if (diagnosis) {
-        openResult(diagnosis.id);
-      } else {
-        setDiagnosisError({ code: ApiErrorCode.AI_UNAVAILABLE, message: 'Diagnosis failed.' });
-        setStack(StackRoute.DIAGNOSE_FORM);
+
+      if (result.data) {
+        openResult(result.data.id);
+        return;
       }
+
+      // A spent allowance is not a failure to explain on the form — it is exactly the moment to
+      // offer the upgrade, so it goes straight to the paywall.
+      if (result.error?.code === ApiErrorCode.DIAGNOSIS_LIMIT_REACHED) {
+        setStack(StackRoute.PAYWALL);
+        return;
+      }
+
+      setDiagnosisError(result.error ?? { code: ApiErrorCode.AI_UNAVAILABLE, message: 'Diagnosis failed.' });
+      setStack(StackRoute.DIAGNOSE_FORM);
     },
     [formCategory, draftSpecies, draftSymptoms, submit, openResult]
   );
 
   const openAlerts = useCallback(() => setStack(StackRoute.ALERTS), []);
   const openProfile = useCallback(() => setStack(StackRoute.PROFILE), []);
+  const openPaywall = useCallback(() => setStack(StackRoute.PAYWALL), []);
   const backToTabs = useCallback(() => setStack(StackRoute.TABS), []);
 
   const goToTab = useCallback((next: TabRoute) => {
@@ -173,6 +195,7 @@ export function RootNavigator() {
             onOpenChat={() => goToTab(TabRoute.CHAT)}
             onSeeAllHistory={() => goToTab(TabRoute.HISTORY)}
             onOpenRecent={openResult}
+            onUpgrade={openPaywall}
           />
         );
       case TabRoute.HISTORY:
@@ -224,13 +247,26 @@ export function RootNavigator() {
       return <AlertsScreen onBack={backToTabs} />;
     }
     if (stack === StackRoute.PROFILE) {
-      return <ProfileScreen onUpgrade={() => undefined} onBack={backToTabs} />;
+      return <ProfileScreen onUpgrade={() => setStack(StackRoute.PAYWALL)} onBack={backToTabs} />;
+    }
+    if (stack === StackRoute.PAYWALL) {
+      return (
+        <PaywallScreen
+          onBack={backToTabs}
+          onUpgraded={() => {
+            // The server has already granted the tier; mirror it so gated UI unlocks immediately.
+            setTier(AccessTier.PREMIUM);
+            backToTabs();
+          }}
+        />
+      );
     }
     if (stack === StackRoute.CHAT_THREAD && chatConversation !== null) {
       return (
         <ChatScreen
           conversationId={chatConversation.id}
           diagnosisId={chatConversation.diagnosisId ?? undefined}
+          onUpgrade={openPaywall}
           onBack={chatBack}
         />
       );

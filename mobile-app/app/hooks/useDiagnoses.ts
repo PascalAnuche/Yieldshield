@@ -5,7 +5,7 @@
 
 import { useCallback, useState } from 'react';
 
-import type { ApiErrorBody } from '@shared/types/api.types';
+import type { ApiErrorBody, ServiceResult } from '@shared/types/api.types';
 import type { Diagnosis, DiagnosisSummary } from '@shared/types/diagnosis.types';
 import type { CreateDiagnosisInput } from '@shared/validation/diagnosis.validation';
 
@@ -17,7 +17,15 @@ interface UseDiagnosesResult {
   readonly isLoading: boolean;
   readonly error: ApiErrorBody | null;
   refresh(): Promise<void>;
-  submit(input: CreateDiagnosisInput, images: readonly LocalImage[]): Promise<Diagnosis | null>;
+  /**
+   * Returns the full result, not just the diagnosis: the caller needs the error *code* to react
+   * to it (a spent allowance opens the paywall, a failure shows a message). Reading `error` from
+   * this hook straight after awaiting would still hold the previous render's value.
+   */
+  submit(
+    input: CreateDiagnosisInput,
+    images: readonly LocalImage[]
+  ): Promise<ServiceResult<Diagnosis>>;
 }
 
 export function useDiagnoses(): UseDiagnosesResult {
@@ -38,16 +46,16 @@ export function useDiagnoses(): UseDiagnosesResult {
   }, []);
 
   const submit = useCallback(
-    async (input: CreateDiagnosisInput, images: readonly LocalImage[]): Promise<Diagnosis | null> => {
+    async (
+      input: CreateDiagnosisInput,
+      images: readonly LocalImage[]
+    ): Promise<ServiceResult<Diagnosis>> => {
       setIsLoading(true);
       setError(null);
       const result = await diagnosisService.create(input, images);
       setIsLoading(false);
-      if (result.error) {
-        setError(result.error);
-        return null;
-      }
-      return result.data;
+      if (result.error) setError(result.error);
+      return result;
     },
     []
   );

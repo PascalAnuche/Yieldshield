@@ -11,10 +11,40 @@ import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
 
 import { PaymentProcessor } from '../../constants/PAYMENT_PLANS';
 import { paymentService } from '../../services/payment.service';
+import * as revenuecat from '../../services/providers/revenuecat.provider';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { sendError, sendSuccess } from '../../utils/response';
 
 const router = Router();
+
+/**
+ * POST /api/v1/webhooks/store — App Store / Play Store events via RevenueCat.
+ * Auth: shared secret in the Authorization header (RevenueCat does not sign the body).
+ */
+router.post(
+  '/store',
+  asyncHandler(async (req, res) => {
+    if (!revenuecat.verifyWebhook(req.header('authorization'))) {
+      // Also the response when the secret is unconfigured — it fails closed by design.
+      return sendError(res, 401, {
+        code: ApiErrorCode.UNAUTHENTICATED,
+        message: 'Invalid webhook credentials.',
+      });
+    }
+
+    const result = await paymentService.handleStoreWebhook(req.rawBody ?? Buffer.from(''));
+
+    // A 4xx makes RevenueCat retry; only malformed payloads warrant that, not unknown users.
+    if (!result.handled) {
+      return sendError(res, 400, {
+        code: ApiErrorCode.VALIDATION_ERROR,
+        message: 'Unrecognised webhook payload.',
+      });
+    }
+
+    return sendSuccess(res, { received: true });
+  })
+);
 
 /** POST /api/v1/webhooks/payment — Receive processor events. Auth: webhook signature. */
 router.post(

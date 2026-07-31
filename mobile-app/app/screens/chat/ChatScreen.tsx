@@ -23,6 +23,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { ApiErrorCode } from '@shared/constants/ERROR_CODES';
 import { colors, radius, shadows, spacing, typography } from '@shared/tokens';
 
 import { ChatBubble } from '../../components/features/ChatBubble/ChatBubble';
@@ -37,6 +38,7 @@ interface ChatScreenProps {
   readonly conversationId: string;
   readonly diagnosisId?: string;
   readonly onBack: () => void;
+  readonly onUpgrade: () => void;
 }
 
 // react-native-web draws a default focus outline *inside* the field; we show focus on the pill's
@@ -75,7 +77,7 @@ function AssistantGlyph() {
   );
 }
 
-export default function ChatScreen({ conversationId, diagnosisId, onBack }: ChatScreenProps) {
+export default function ChatScreen({ conversationId, diagnosisId, onBack, onUpgrade }: ChatScreenProps) {
   const { language } = useAppContext();
   const { turns, isSending, error, send } = useChat(conversationId, diagnosisId ?? null);
   const [draft, setDraft] = useState('');
@@ -164,7 +166,17 @@ export default function ChatScreen({ conversationId, diagnosisId, onBack }: Chat
                 <Spinner accessibilityLabel={translate(language, 'chat.typing')} />
               </View>
             ) : null}
-            {error ? <Text style={styles.error}>{translateError(language, error.code)}</Text> : null}
+            {error ? (
+              <View style={styles.errorBlock}>
+                <Text style={styles.error}>{translateError(language, error.code)}</Text>
+                {/* A spent allowance has a way forward, so offer it rather than just reporting it. */}
+                {error.code === ApiErrorCode.CHAT_LIMIT_REACHED ? (
+                  <Pressable onPress={onUpgrade} accessibilityRole="button">
+                    <Text style={styles.errorAction}>{translate(language, 'profile.upgrade')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
           </ScrollView>
         )}
 
@@ -249,7 +261,9 @@ const styles = StyleSheet.create({
   threadScroll: { flex: 1 },
   thread: { gap: spacing[3], paddingVertical: spacing[2] },
   typing: { alignSelf: 'flex-start', paddingLeft: spacing[2] },
+  errorBlock: { gap: spacing[1] },
   error: { ...typography.scale.bodyMd, color: colors.error[600] },
+  errorAction: { ...typography.scale.titleSm, color: colors.primary[600] },
 
   composerWrap: { gap: spacing[3] },
   suggestions: {

@@ -21,6 +21,7 @@ export enum StackRoute {
   PROFILE = 'profile',
   CHAT_THREAD = 'chat_thread',
   ONBOARDING = 'onboarding',
+  PAYWALL = 'paywall',
 }
 
 export interface NavigationState {

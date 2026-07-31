@@ -71,6 +71,15 @@ const envSchema = z.object({
   PAYSTACK_WEBHOOK_SECRET: z.string().min(1),
   STRIPE_SECRET_KEY: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
+
+  /**
+   * RevenueCat — the App Store / Play Store billing rail. Optional so the API still boots before
+   * the store accounts exist; the webhook fails closed while the secret is unset.
+   */
+  REVENUECAT_API_KEY: z.string().min(1).optional(),
+  REVENUECAT_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /** Entitlement identifier configured in RevenueCat that maps to the premium tier. */
+  REVENUECAT_ENTITLEMENT_ID: z.string().min(1).default('premium'),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

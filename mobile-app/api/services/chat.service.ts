@@ -4,13 +4,14 @@
  * here; the server-side AI key is never exposed (.agent/rules/security.md).
  */
 
-import { Language } from '@shared/constants/ENUMS';
+import { AccessTier, Language } from '@shared/constants/ENUMS';
 import type { PaginationMeta } from '@shared/types/api.types';
 import type { ChatMessageInput } from '@shared/validation/user.validation';
 
 import { db } from '../db/knex';
 import { TABLES, type ChatMessageRow, type DiagnosisRow, type UserRow } from '../models/tables';
 import { answerChat } from './providers/ai.provider';
+import { usageService } from './usage.service';
 
 export interface ChatReply {
   readonly message_id: string;
@@ -23,6 +24,10 @@ export const chatService = {
   async sendMessage(userId: string, input: ChatMessageInput): Promise<ChatReply> {
     const user = await db<UserRow>(TABLES.USERS).where({ id: userId }).first();
     const language = user?.language ?? Language.EN;
+
+    // Checked before the provider call, so an over-quota question costs nothing. The stored tier
+    // is used rather than the token claim, which would be stale for a user who just upgraded.
+    await usageService.assertChatAllowed(userId, user?.tier ?? AccessTier.FREE);
 
     let diagnosisContext: DiagnosisRow | null = null;
     if (input.diagnosis_id) {

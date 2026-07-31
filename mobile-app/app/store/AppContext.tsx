@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-import { Language, UserRole } from '@shared/constants/ENUMS';
+import { AccessTier, Language, UserRole } from '@shared/constants/ENUMS';
 import type { AuthUser } from '@shared/types/user.types';
 
 /**
@@ -26,6 +26,8 @@ interface AppContextValue extends AppState {
   completeProfileSetup(language: Language, role: UserRole): void;
   /** Update the active language on the session user (local state; persistence is the hook's job). */
   setLanguage(language: Language): void;
+  /** Reflect a tier the server has already granted, so gated UI updates without a re-login. */
+  setTier(tier: AccessTier): void;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -50,6 +52,10 @@ export function AppProvider({ children }: { readonly children: React.ReactNode }
     setUserState((current) => (current ? { ...current, language } : current));
   }, []);
 
+  const setTier = useCallback((tier: AccessTier) => {
+    setUserState((current) => (current ? { ...current, tier } : current));
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
@@ -64,8 +70,18 @@ export function AppProvider({ children }: { readonly children: React.ReactNode }
       setNeedsProfileSetup,
       completeProfileSetup,
       setLanguage,
+      setTier,
     }),
-    [user, isOffline, notificationCount, needsProfileSetup, setUser, completeProfileSetup, setLanguage]
+    [
+      user,
+      isOffline,
+      notificationCount,
+      needsProfileSetup,
+      setUser,
+      completeProfileSetup,
+      setLanguage,
+      setTier,
+    ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
