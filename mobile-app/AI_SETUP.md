@@ -41,6 +41,24 @@ AI_CHAT_MODEL=claude-haiku-4-5 # chat: conversational, far cheaper
 Pointing `AI_CHAT_PROVIDER` at a different vendor works too — set `AI_CHAT_MODEL` as well, or it
 falls back to that vendor's default model.
 
+### When the provider is busy
+
+Providers turn requests away when a model is overloaded (HTTP 429/503), free-tier traffic first,
+and usually recover within seconds. The server therefore retries a busy or timed-out call with a
+short backoff, inside a time budget that stays below the app's own timeout (diagnosis 100s of the
+app's 120s, chat 38s of 45s). A wrong key, an unknown model, or a declined request fails at once.
+
+Set a backup model on the same provider to make this much more effective, since a different model
+usually sits in a different capacity pool:
+
+```bash
+AI_MODEL=gemini-3.5-flash-lite
+AI_FALLBACK_MODEL=gemini-3.7-flash   # tried once after the main model fails twice
+```
+
+Each retry is logged as `ai_retry` with the reason, and `ai_diagnosis_ok` / `ai_chat_ok` record the
+model that actually answered.
+
 ## What you can and can't test without a key
 
 The `dev` analyzer returns a realistic-looking diagnosis, but it **never looks at the photo** — it

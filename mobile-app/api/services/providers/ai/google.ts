@@ -21,9 +21,14 @@ import type { AiAnalysisInput } from '../ai.provider';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+/** Upper bound for one provider call when the caller sets none. */
+const DEFAULT_TIMEOUT_MS = 60000;
+
 interface GoogleConfig {
   readonly apiKey: string;
   readonly model: string;
+  /** Abort the HTTP call after this long, so a stalled provider can be retried. */
+  readonly timeoutMs?: number;
 }
 
 /** The shared contract in Gemini's schema dialect (no additionalProperties, no union types). */
@@ -79,6 +84,7 @@ async function callGenerate(
   body: Record<string, unknown>
 ): Promise<Reply> {
   const response = await fetch(`${API_BASE}/${config.model}:generateContent`, {
+    signal: AbortSignal.timeout(config.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

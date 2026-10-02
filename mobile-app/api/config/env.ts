@@ -58,6 +58,12 @@ const envSchema = z.object({
    */
   AI_CHAT_PROVIDER: z.enum(['dev', 'anthropic', 'openai', 'google']).optional(),
   AI_CHAT_MODEL: z.string().min(1).optional(),
+  /**
+   * Backup model on the same provider, tried once when the main model stays busy after retries.
+   * A different model usually sits in a different capacity pool, so it is often free when the
+   * main one is overloaded. Unset means retries only.
+   */
+  AI_FALLBACK_MODEL: z.string().min(1).optional(),
   /** Provider keys — only the selected provider's key is required. Server-side only. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),

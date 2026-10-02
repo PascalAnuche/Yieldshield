@@ -18,6 +18,7 @@ import { createAnthropicProvider } from './ai/anthropic';
 import { createGoogleProvider } from './ai/google';
 import { createOpenAiProvider } from './ai/openai';
 import { estimateCostUsd } from './ai/pricing';
+import { runWithRetry } from './ai/retry';
 import type { AiImage, AiProvider, AiUsage, ChatInput } from './ai/types';
 
 export type { AiImage, ChatInput } from './ai/types';
@@ -63,6 +64,8 @@ export function resolveProvider(overrides?: {
   provider?: RealProvider;
   model?: string;
   feature?: AiFeature;
+  /** Abort each HTTP call after this long; the retry plan hands every attempt its share. */
+  timeoutMs?: number;
 }): AiProvider | null {
   const config = loadConfig();
   const chat = overrides?.feature === 'chat';
@@ -92,14 +95,72 @@ export function resolveProvider(overrides?: {
   const model =
     overrides?.model ?? (chat ? chatModel : config.AI_MODEL) ?? DEFAULT_MODELS[provider];
 
+  const timeoutMs = overrides?.timeoutMs;
   switch (provider) {
     case 'anthropic':
-      return createAnthropicProvider({ apiKey, model });
+      return createAnthropicProvider({ apiKey, model, timeoutMs });
     case 'openai':
-      return createOpenAiProvider({ apiKey, model });
+      return createOpenAiProvider({ apiKey, model, timeoutMs });
     case 'google':
-      return createGoogleProvider({ apiKey, model });
+      return createGoogleProvider({ apiKey, model, timeoutMs });
   }
+}
+
+/**
+ * Time budgets for the AI step, kept inside the app's request timeouts (diagnosis 120s in builds
+ * from versionCode 2, chat 45s) so a retry never lands after the app has already given up.
+ */
+const RETRY_BUDGETS: Record<AiFeature, { budgetMs: number; maxAttemptMs: number }> = {
+  diagnosis: { budgetMs: 100000, maxAttemptMs: 45000 },
+  chat: { budgetMs: 38000, maxAttemptMs: 25000 },
+};
+
+/** Pause before retry `index`, with jitter so simultaneous users don't retry in lockstep. */
+const backoffMs = (index: number): number => (index === 1 ? 1500 : 3500) + Math.random() * 500;
+
+/**
+ * Main model twice, then the backup model once if AI_FALLBACK_MODEL is set (otherwise the main
+ * model a third time). The backup only applies when this feature runs on the diagnosis provider —
+ * a model id must never be sent to the wrong vendor.
+ */
+function attemptModels(feature: AiFeature): readonly (string | undefined)[] {
+  const config = loadConfig();
+  const sameVendor =
+    feature === 'diagnosis' || !config.AI_CHAT_PROVIDER || config.AI_CHAT_PROVIDER === config.AI_PROVIDER;
+  const fallback = sameVendor ? config.AI_FALLBACK_MODEL : undefined;
+  return [undefined, undefined, fallback];
+}
+
+/**
+ * Run one AI call under the retry plan. Returns the result plus the provider that produced it,
+ * so usage is logged against the model that actually answered.
+ */
+async function callWithRetry<T>(
+  feature: AiFeature,
+  call: (provider: AiProvider) => Promise<T>
+): Promise<{ result: T; provider: AiProvider }> {
+  let current: AiProvider | null = null;
+  const attempts = attemptModels(feature).map((model) => async (timeoutMs: number) => {
+    current = resolveProvider({ feature, model, timeoutMs });
+    if (!current) throw new Error('AI provider is not configured');
+    return { result: await call(current), provider: current };
+  });
+
+  return runWithRetry({
+    attempts,
+    ...RETRY_BUDGETS[feature],
+    backoffMs,
+    onRetry: (index, error) => {
+      logger.warn({
+        event: 'ai_retry',
+        feature,
+        attempt: index + 1,
+        provider: (current as AiProvider | null)?.name,
+        model: (current as AiProvider | null)?.model,
+        reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown',
+      });
+    },
+  });
 }
 
 /** Log measured tokens and cost so real spend can be tracked per request, not just estimated. */
@@ -137,9 +198,12 @@ export async function analyzeImages(
   }
 
   try {
-    const { response, usage } = await provider.diagnose(input, images);
+    const {
+      result: { response, usage },
+      provider: answered,
+    } = await callWithRetry('diagnosis', (p) => p.diagnose(input, images));
     const { recommendations, ...aiResult } = response;
-    logUsage('ai_diagnosis_ok', provider, usage, {
+    logUsage('ai_diagnosis_ok', answered, usage, {
       confidence: aiResult.top_diagnosis.confidence_score,
       images: images.length,
     });
@@ -164,8 +228,11 @@ export async function answerChat(input: ChatInput): Promise<string> {
   }
 
   try {
-    const { text, usage } = await provider.chat(input);
-    logUsage('ai_chat_ok', provider, usage, { history_turns: input.history.length });
+    const {
+      result: { text, usage },
+      provider: answered,
+    } = await callWithRetry('chat', (p) => p.chat(input));
+    logUsage('ai_chat_ok', answered, usage, { history_turns: input.history.length });
     return text;
   } catch (error) {
     logger.warn({

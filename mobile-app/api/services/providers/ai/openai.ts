@@ -17,9 +17,14 @@ import type { AiAnalysisInput } from '../ai.provider';
 
 const API_URL = 'https://api.openai.com/v1/chat/completions';
 
+/** Upper bound for one provider call when the caller sets none. */
+const DEFAULT_TIMEOUT_MS = 60000;
+
 interface OpenAiConfig {
   readonly apiKey: string;
   readonly model: string;
+  /** Abort the HTTP call after this long, so a stalled provider can be retried. */
+  readonly timeoutMs?: number;
 }
 
 interface Reply {
@@ -29,6 +34,7 @@ interface Reply {
 
 async function callChat(config: OpenAiConfig, body: Record<string, unknown>): Promise<Reply> {
   const response = await fetch(API_URL, {
+    signal: AbortSignal.timeout(config.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
