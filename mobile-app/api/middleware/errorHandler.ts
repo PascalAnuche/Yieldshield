@@ -12,6 +12,8 @@ import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 import { sendError } from '../utils/response';
 
+import { routePath } from './requestLogger';
+
 import type { NextFunction, Request, Response } from 'express';
 
 export function notFoundHandler(_req: Request, res: Response): void {
@@ -22,7 +24,7 @@ export function notFoundHandler(_req: Request, res: Response): void {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Express identifies error handlers by arity (4 args).
-export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
     sendError(res, err.statusCode, { code: err.code, message: err.message, fields: err.fields });
     return;
@@ -39,8 +41,15 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
 
-  // Unknown error — log internally with no PII, return a generic message.
-  logger.error({ event: 'unhandled_error', message: err instanceof Error ? err.message : 'unknown' });
+  // Unknown error — log internally with no PII, return a generic message. A body that never fully
+  // arrived means the client's upload was cut off: a network problem, not a server bug.
+  logger.error({
+    event: req.complete ? 'unhandled_error' : 'upload_interrupted',
+    method: req.method,
+    path: routePath(req),
+    userId: req.user?.id ?? null,
+    message: err instanceof Error ? err.message : 'unknown',
+  });
   sendError(res, ERROR_STATUS[ApiErrorCode.INTERNAL_ERROR], {
     code: ApiErrorCode.INTERNAL_ERROR,
     message: 'Something went wrong. Please try again.',
